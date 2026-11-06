@@ -1,0 +1,202 @@
+import { EllipsisVerticalIcon, LogOutIcon } from 'lucide-react';
+import { Fragment, type ReactElement, type ReactNode } from 'react';
+import { Avatar, AvatarFallback } from './primitives/avatar.tsx';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from './primitives/breadcrumb.tsx';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger
+} from './primitives/dropdown-menu.tsx';
+import { Separator } from './primitives/separator.tsx';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupContent,
+    SidebarHeader,
+    SidebarInset,
+    SidebarMenu,
+    SidebarMenuBadge,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+    SidebarRail,
+    SidebarTrigger,
+    useSidebar
+} from './primitives/sidebar.tsx';
+import { TooltipProvider } from './primitives/tooltip.tsx';
+
+/** Entrée de navigation : sans `link`, elle est affichée mais inactive (écran à venir). */
+export type ShellNavItem = { label: string; icon: ReactNode; link?: ReactElement; active?: boolean; badge?: ReactNode };
+
+/** Élément du fil d'Ariane : le dernier désigne la page courante. */
+export type ShellCrumb = { label: string; link?: ReactElement };
+
+export type ShellUser = { name: string; detail?: string };
+
+const initialsOf = (name: string) =>
+    name
+        .split(/[\s._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join('');
+
+function ShellNav({ label, items, className }: { label: string; items: ShellNavItem[]; className?: string }) {
+    const { isMobile, setOpenMobile } = useSidebar();
+    return (
+        <nav aria-label={label} className={className}>
+            <SidebarGroup>
+                <SidebarGroupContent>
+                    <SidebarMenu>
+                        {items.map(item => (
+                            <SidebarMenuItem key={item.label}>
+                                <SidebarMenuButton
+                                    tooltip={item.label}
+                                    isActive={item.active}
+                                    disabled={!item.link}
+                                    aria-disabled={!item.link || undefined}
+                                    render={item.link}
+                                    // Sur mobile, le menu recouvre la page : il se referme une fois la destination choisie.
+                                    onClick={() => isMobile && setOpenMobile(false)}
+                                >
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </SidebarMenuButton>
+                                {item.badge && (
+                                    <SidebarMenuBadge className="-translate-y-1/2 text-muted-foreground peer-data-[size=default]/menu-button:top-1/2">
+                                        {item.badge}
+                                    </SidebarMenuBadge>
+                                )}
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarMenu>
+                </SidebarGroupContent>
+            </SidebarGroup>
+        </nav>
+    );
+}
+
+function ShellUserMenu({ user, onLogout }: { user: ShellUser; onLogout: () => void }) {
+    const { isMobile } = useSidebar();
+    const identity = (
+        <>
+            <Avatar className="size-8 rounded-lg">
+                <AvatarFallback className="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">{initialsOf(user.name)}</AvatarFallback>
+            </Avatar>
+            <div className="grid flex-1 text-left text-sm leading-tight" data-testid="current-user">
+                <span className="truncate font-medium">{user.name}</span>
+                {user.detail && <span className="truncate text-xs text-muted-foreground">{user.detail}</span>}
+            </div>
+        </>
+    );
+    return (
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <DropdownMenu>
+                    <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />}>
+                        {identity}
+                        <EllipsisVerticalIcon className="ml-auto" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="min-w-56" side={isMobile ? 'bottom' : 'right'} align="end" sideOffset={4}>
+                        <DropdownMenuGroup>
+                            <DropdownMenuLabel className="grid font-normal">
+                                <span className="truncate font-medium text-foreground">{user.name}</span>
+                                {user.detail && <span className="truncate">{user.detail}</span>}
+                            </DropdownMenuLabel>
+                        </DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={onLogout}>
+                            <LogOutIcon />
+                            Se déconnecter
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarMenuItem>
+        </SidebarMenu>
+    );
+}
+
+function ShellBreadcrumb({ crumbs }: { crumbs: ShellCrumb[] }) {
+    return (
+        <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap">
+                {crumbs.map((crumb, i) => (
+                    <Fragment key={crumb.label}>
+                        {i > 0 && <BreadcrumbSeparator />}
+                        <BreadcrumbItem className="min-w-0">
+                            {i === crumbs.length - 1 || !crumb.link ? (
+                                <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
+                            ) : (
+                                <BreadcrumbLink className="whitespace-nowrap text-muted-foreground" render={crumb.link}>
+                                    {crumb.label}
+                                </BreadcrumbLink>
+                            )}
+                        </BreadcrumbItem>
+                    </Fragment>
+                ))}
+            </BreadcrumbList>
+        </Breadcrumb>
+    );
+}
+
+/** Coquille des interfaces : barre latérale repliable, en-tête avec fil d'Ariane, contenu de l'écran. */
+export function AppShell(props: {
+    title: string;
+    subtitle?: string;
+    logo: ReactNode;
+    home: ReactElement;
+    nav: ShellNavItem[];
+    /** Autres interfaces de la plateforme, en bas de la barre latérale. */
+    otherApps?: ShellNavItem[];
+    crumbs: ShellCrumb[];
+    user: ShellUser;
+    onLogout: () => void;
+    children: ReactNode;
+}) {
+    const { title, subtitle, logo, home, nav, otherApps, crumbs, user, onLogout, children } = props;
+    return (
+        <TooltipProvider>
+            <SidebarProvider>
+                <Sidebar variant="inset" collapsible="icon">
+                    <SidebarHeader>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton size="lg" render={home}>
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                                        {logo}
+                                    </span>
+                                    <span className="grid flex-1 leading-tight">
+                                        <span className="truncate font-onea text-base font-bold">{title}</span>
+                                        {subtitle && <span className="truncate text-xs text-muted-foreground">{subtitle}</span>}
+                                    </span>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarHeader>
+                    <SidebarContent>
+                        <ShellNav label="Navigation" items={nav} />
+                        {otherApps && <ShellNav label="Autres interfaces" items={otherApps} className="mt-auto" />}
+                    </SidebarContent>
+                    <SidebarFooter>
+                        <ShellUserMenu user={user} onLogout={onLogout} />
+                    </SidebarFooter>
+                    <SidebarRail />
+                </Sidebar>
+                <SidebarInset className="min-w-0">
+                    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4 md:rounded-t-xl lg:px-6">
+                        <SidebarTrigger className="-ml-1" />
+                        <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-auto" />
+                        <ShellBreadcrumb crumbs={crumbs} />
+                    </header>
+                    <div className="flex flex-1 flex-col gap-4 p-4 lg:p-6">{children}</div>
+                </SidebarInset>
+            </SidebarProvider>
+        </TooltipProvider>
+    );
+}

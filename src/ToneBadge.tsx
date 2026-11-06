@@ -1,0 +1,11 @@
+import type { ComponentProps } from 'react';
+import { Badge } from './primitives/badge.tsx';
+
+export type Tone = 'ok' | 'warn' | 'neutral' | 'danger';
+
+const VARIANT = { ok: 'success', warn: 'warning', neutral: 'secondary', danger: 'destructive' } as const;
+
+/** Pastille d'état : la couleur porte le statut, le texte reste lisible sans elle. */
+export function ToneBadge({ tone, ...props }: { tone: Tone } & Omit<ComponentProps<typeof Badge>, 'variant'>) {
+    return <Badge variant={VARIANT[tone]} {...props} />;
+}

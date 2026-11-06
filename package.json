@@ -1,0 +1,31 @@
+{
+  "name": "core-ui",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "description": "Système de design commun aux web-apps : thème et composants, embarqués au build de chaque interface.",
+  "exports": {
+    "./theme.css": "./src/theme.css",
+    "./primitives/*": "./src/primitives/*.tsx",
+    "./*": "./src/*.tsx"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/rajdhani": "5.3.0",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
+    "lucide-react": "1.70.0",
+    "shadcn": "4.23.0",
+    "tailwindcss": "4.3.4",
+    "tw-animate-css": "1.4.0"
+  },
+  "peerDependencies": {
+    "@types/react": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
