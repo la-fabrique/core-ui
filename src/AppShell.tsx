@@ -154,12 +154,14 @@ export function AppShell(props: {
     nav: ShellNavItem[];
     /** Autres interfaces de la plateforme, en bas de la barre latérale. */
     otherApps?: ShellNavItem[];
+    /** Contenu propre à l'écran, sous la navigation (masqué quand la barre est repliée en icônes). */
+    sidebar?: ReactNode;
     crumbs: ShellCrumb[];
     user: ShellUser;
     onLogout: () => void;
     children: ReactNode;
 }) {
-    const { title, subtitle, logo, home, nav, otherApps, crumbs, user, onLogout, children } = props;
+    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, user, onLogout, children } = props;
     return (
         <TooltipProvider>
             <SidebarProvider>
@@ -181,6 +183,7 @@ export function AppShell(props: {
                     </SidebarHeader>
                     <SidebarContent>
                         <ShellNav label="Navigation" items={nav} />
+                        {sidebar && <div className="flex flex-col group-data-[collapsible=icon]:hidden">{sidebar}</div>}
                         {otherApps && <ShellNav label="Autres interfaces" items={otherApps} className="mt-auto" />}
                     </SidebarContent>
                     <SidebarFooter>
