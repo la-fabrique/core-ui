@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { EllipsisVerticalIcon, LogOutIcon } from 'lucide-react';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
 import { Avatar, AvatarFallback } from './primitives/avatar.tsx';
@@ -157,11 +158,15 @@ export function AppShell(props: {
     /** Contenu propre à l'écran, sous la navigation (masqué quand la barre est repliée en icônes). */
     sidebar?: ReactNode;
     crumbs: ShellCrumb[];
+    /** Actions propres à l'écran, à droite de l'en-tête. */
+    headerEnd?: ReactNode;
     user: ShellUser;
     onLogout: () => void;
+    /** Classes de la colonne de contenu, pour un écran qui gère lui-même ses marges ou sa hauteur. */
+    contentClassName?: string;
     children: ReactNode;
 }) {
-    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, user, onLogout, children } = props;
+    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, headerEnd, user, onLogout, contentClassName, children } = props;
     return (
         <TooltipProvider>
             <SidebarProvider>
@@ -196,8 +201,9 @@ export function AppShell(props: {
                         <SidebarTrigger className="-ml-1" />
                         <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-auto" />
                         <ShellBreadcrumb crumbs={crumbs} />
+                        {headerEnd && <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div>}
                     </header>
-                    <div className="flex flex-1 flex-col gap-4 p-4 lg:p-6">{children}</div>
+                    <div className={cn('flex flex-1 flex-col gap-4 p-4 lg:p-6', contentClassName)}>{children}</div>
                 </SidebarInset>
             </SidebarProvider>
         </TooltipProvider>
