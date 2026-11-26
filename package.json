@@ -1,16 +1,27 @@
 {
   "name": "core-ui",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "Bibliothèque de framework commune aux web-apps React : thème, composants et connexion OpenID Connect, embarqués au build de chaque interface.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/la-fabrique/core-ui.git"
+  },
   "sideEffects": [
     "**/*.css"
   ],
-  "description": "Bibliothèque de framework commune aux web-apps React : thème, composants et connexion OpenID Connect, embarqués au build de chaque interface.",
   "exports": {
     "./theme.css": "./src/theme.css",
     "./auth": "./src/auth/oidc.ts",
     "./primitives/*": "./src/primitives/*.tsx",
     "./*": "./src/*.tsx"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -29,5 +40,8 @@
     "@types/react": "19.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
   }
 }
