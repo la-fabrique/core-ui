@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Bibliothèque de framework commune aux web-apps React : thème, composants et connexion OpenID Connect, embarqués au build de chaque interface.",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/la-fabrique/core-ui.git"

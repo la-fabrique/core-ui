@@ -1,10 +1,17 @@
-# Vérifie les types à chaque push sur main et sur les pull requests.
+# Vérifie les types quand le code change (sources, dépendances, config TypeScript) ; pas pour la doc.
 name: ci
 
 on:
   push:
     branches: [main]
+    paths: &code
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '.github/workflows/ci.yml'
   pull_request:
+    paths: *code
 
 jobs:
   typecheck:
