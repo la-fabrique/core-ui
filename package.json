@@ -1,6 +1,6 @@
 {
   "name": "core-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Bibliothèque de framework commune aux web-apps React : thème, composants et connexion OpenID Connect, embarqués au build de chaque interface.",

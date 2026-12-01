@@ -38,10 +38,11 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 function DialogContent({
     className,
     children,
-    showCloseButton = true,
+    closeLabel,
     ...props
 }: DialogPrimitive.Popup.Props & {
-    showCloseButton?: boolean;
+    /** Libellé, dans la langue de la web-app, du bouton de fermeture : sans lui, pas de bouton. */
+    closeLabel?: string;
 }) {
     return (
         <DialogPortal>
@@ -55,10 +56,10 @@ function DialogContent({
                 {...props}
             >
                 {children}
-                {showCloseButton && (
+                {closeLabel && (
                     <DialogPrimitive.Close data-slot="dialog-close" render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}>
                         <XIcon />
-                        <span className="sr-only">Close</span>
+                        <span className="sr-only">{closeLabel}</span>
                     </DialogPrimitive.Close>
                 )}
             </DialogPrimitive.Popup>
@@ -72,11 +73,12 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
 
 function DialogFooter({
     className,
-    showCloseButton = false,
+    closeLabel,
     children,
     ...props
 }: React.ComponentProps<'div'> & {
-    showCloseButton?: boolean;
+    /** Libellé, dans la langue de la web-app, du bouton de fermeture : sans lui, pas de bouton. */
+    closeLabel?: string;
 }) {
     return (
         <div
@@ -85,7 +87,7 @@ function DialogFooter({
             {...props}
         >
             {children}
-            {showCloseButton && <DialogPrimitive.Close render={<Button variant="outline" />}>Close</DialogPrimitive.Close>}
+            {closeLabel && <DialogPrimitive.Close render={<Button variant="outline" />}>{closeLabel}</DialogPrimitive.Close>}
         </div>
     );
 }
