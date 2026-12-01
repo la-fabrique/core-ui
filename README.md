@@ -30,6 +30,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 
 - 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
 - 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 19 primitives built on Base UI.
+- 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`, `closeLabel` on `dialog` and `sheet`, `sheetTitle`/`sheetDescription` on `sidebar`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
 - ⚡ **Zero build step** — exports point to TypeScript sources: your bundler compiles and tree-shakes only what you import.
 - 📦 **No registry** — install straight from a GitHub tag.
@@ -37,7 +38,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 ## Installation
 
 ```bash
-npm install github:la-fabrique/core-ui#v0.1.0
+npm install github:la-fabrique/core-ui#v0.2.0
 ```
 
 Peer dependencies: `react` and `react-dom` 19.
@@ -67,6 +68,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
             headerEnd={<Button>New</Button>}
             user={{ name: 'Ada Lovelace' }}
             onLogout={() => auth.signOut()}
+            // The shell's own texts, in your app's language: the library ships none.
+            texts={{
+                navigation: 'Navigation',
+                otherApps: 'Other apps',
+                logout: 'Sign out',
+                breadcrumb: 'Breadcrumb',
+                toggleMenu: 'Toggle menu',
+                menuTitle: 'Menu',
+                menuDescription: 'App navigation.',
+            }}
         >
             {children}
         </AppShell>
@@ -95,11 +106,12 @@ const user = await auth.start();
 | --- | --- |
 | `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, dark mode |
 | `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims` |
-| `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu |
+| `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts` |
 | `core-ui/PageHeading` | Page title with lead text and actions |
 | `core-ui/Surface` | Content panel, with an optional accent |
 | `core-ui/Feedback` | `ErrorAlert`, `Notice`, `Loading` |
 | `core-ui/ToneBadge` | Status badge: `ok`, `warn`, `neutral`, `danger` |
+| `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render` |
 | `core-ui/primitives/*` | `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip` |
 
 ## Vite setup

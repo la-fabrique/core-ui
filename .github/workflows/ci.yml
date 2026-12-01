@@ -1,4 +1,3 @@
-# Vérifie les types quand le code change (sources, dépendances, config TypeScript) ; pas pour la doc.
 name: ci
 
 on:

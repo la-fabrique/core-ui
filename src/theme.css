@@ -1,6 +1,4 @@
-/* Thème commun des interfaces.
-   Variables shadcn/ui, couleurs et polices Onea ; le mode sombre suit la préférence du système.
-   Le turquoise n'atteint pas 4,5:1 avec le blanc : texte sombre sur les boutons, --primary-text pour les liens. */
+/* Turquoise is below 4.5:1 contrast against white: buttons use dark text, links use --primary-text. */
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource/rajdhani/500.css';
@@ -171,11 +169,11 @@
     a {
         @apply text-primary-text underline-offset-4 hover:underline;
     }
-    /* Un lien de navigation latérale se comporte comme un bouton, pas comme un lien de texte. */
+    /* Sidebar links look like buttons, not like text links. */
     a[data-slot='sidebar-menu-button'] {
         @apply text-sidebar-foreground hover:no-underline;
     }
-    /* Cibles tactiles de 44 px sur mobile, quelle que soit la densité de l'écran large. */
+    /* 44px touch targets, whatever the desktop density. */
     @media (pointer: coarse) {
         [data-slot='button'],
         [data-slot='input'],

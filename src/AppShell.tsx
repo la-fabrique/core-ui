@@ -32,13 +32,24 @@ import {
 } from './primitives/sidebar.tsx';
 import { TooltipProvider } from './primitives/tooltip.tsx';
 
-/** Entrée de navigation : sans `link`, elle est affichée mais inactive (écran à venir). */
+/** Without `link`, the item is shown disabled (screen not available yet). */
 export type ShellNavItem = { label: string; icon: ReactNode; link?: ReactElement; active?: boolean; badge?: ReactNode };
 
-/** Élément du fil d'Ariane : le dernier désigne la page courante. */
+/** The last crumb is the current page. */
 export type ShellCrumb = { label: string; link?: ReactElement };
 
 export type ShellUser = { name: string; detail?: string };
+
+/** Supplied by the app in its own language: the library ships no UI text. */
+export type ShellTexts = {
+    navigation: string;
+    otherApps: string;
+    logout: string;
+    breadcrumb: string;
+    toggleMenu: string;
+    menuTitle: string;
+    menuDescription: string;
+};
 
 const initialsOf = (name: string) =>
     name
@@ -63,7 +74,7 @@ function ShellNav({ label, items, className }: { label: string; items: ShellNavI
                                     disabled={!item.link}
                                     aria-disabled={!item.link || undefined}
                                     render={item.link}
-                                    // Sur mobile, le menu recouvre la page : il se referme une fois la destination choisie.
+                                    // On mobile the menu covers the page, so close it once a destination is picked.
                                     onClick={() => isMobile && setOpenMobile(false)}
                                 >
                                     {item.icon}
@@ -83,7 +94,7 @@ function ShellNav({ label, items, className }: { label: string; items: ShellNavI
     );
 }
 
-function ShellUserMenu({ user, onLogout }: { user: ShellUser; onLogout: () => void }) {
+function ShellUserMenu({ user, onLogout, logoutLabel }: { user: ShellUser; onLogout: () => void; logoutLabel: string }) {
     const { isMobile } = useSidebar();
     const identity = (
         <>
@@ -114,7 +125,7 @@ function ShellUserMenu({ user, onLogout }: { user: ShellUser; onLogout: () => vo
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={onLogout}>
                             <LogOutIcon />
-                            Se déconnecter
+                            {logoutLabel}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -123,9 +134,9 @@ function ShellUserMenu({ user, onLogout }: { user: ShellUser; onLogout: () => vo
     );
 }
 
-function ShellBreadcrumb({ crumbs }: { crumbs: ShellCrumb[] }) {
+function ShellBreadcrumb({ crumbs, label }: { crumbs: ShellCrumb[]; label: string }) {
     return (
-        <Breadcrumb className="min-w-0">
+        <Breadcrumb className="min-w-0" aria-label={label}>
             <BreadcrumbList className="flex-nowrap">
                 {crumbs.map((crumb, i) => (
                     <Fragment key={crumb.label}>
@@ -146,31 +157,31 @@ function ShellBreadcrumb({ crumbs }: { crumbs: ShellCrumb[] }) {
     );
 }
 
-/** Coquille des interfaces : barre latérale repliable, en-tête avec fil d'Ariane, contenu de l'écran. */
+/** App layout: collapsible sidebar, header with breadcrumb, screen content. */
 export function AppShell(props: {
     title: string;
     subtitle?: string;
     logo: ReactNode;
     home: ReactElement;
     nav: ShellNavItem[];
-    /** Autres interfaces de la plateforme, en bas de la barre latérale. */
+    /** Links to other apps, pinned to the bottom of the sidebar. */
     otherApps?: ShellNavItem[];
-    /** Contenu propre à l'écran, sous la navigation (masqué quand la barre est repliée en icônes). */
+    /** Rendered below the navigation; hidden when the sidebar is collapsed to icons. */
     sidebar?: ReactNode;
     crumbs: ShellCrumb[];
-    /** Actions propres à l'écran, à droite de l'en-tête. */
     headerEnd?: ReactNode;
     user: ShellUser;
     onLogout: () => void;
-    /** Classes de la colonne de contenu, pour un écran qui gère lui-même ses marges ou sa hauteur. */
+    /** For screens that manage their own padding or height. */
     contentClassName?: string;
+    texts: ShellTexts;
     children: ReactNode;
 }) {
-    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, headerEnd, user, onLogout, contentClassName, children } = props;
+    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, headerEnd, user, onLogout, contentClassName, texts, children } = props;
     return (
         <TooltipProvider>
             <SidebarProvider>
-                <Sidebar variant="inset" collapsible="icon">
+                <Sidebar variant="inset" collapsible="icon" sheetTitle={texts.menuTitle} sheetDescription={texts.menuDescription}>
                     <SidebarHeader>
                         <SidebarMenu>
                             <SidebarMenuItem>
@@ -187,20 +198,20 @@ export function AppShell(props: {
                         </SidebarMenu>
                     </SidebarHeader>
                     <SidebarContent>
-                        <ShellNav label="Navigation" items={nav} />
+                        <ShellNav label={texts.navigation} items={nav} />
                         {sidebar && <div className="flex flex-col group-data-[collapsible=icon]:hidden">{sidebar}</div>}
-                        {otherApps && <ShellNav label="Autres interfaces" items={otherApps} className="mt-auto" />}
+                        {otherApps && <ShellNav label={texts.otherApps} items={otherApps} className="mt-auto" />}
                     </SidebarContent>
                     <SidebarFooter>
-                        <ShellUserMenu user={user} onLogout={onLogout} />
+                        <ShellUserMenu user={user} onLogout={onLogout} logoutLabel={texts.logout} />
                     </SidebarFooter>
-                    <SidebarRail />
+                    <SidebarRail label={texts.toggleMenu} />
                 </Sidebar>
                 <SidebarInset className="min-w-0">
                     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4 md:rounded-t-xl lg:px-6">
-                        <SidebarTrigger className="-ml-1" />
+                        <SidebarTrigger className="-ml-1" label={texts.toggleMenu} />
                         <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-auto" />
-                        <ShellBreadcrumb crumbs={crumbs} />
+                        <ShellBreadcrumb crumbs={crumbs} label={texts.breadcrumb} />
                         {headerEnd && <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div>}
                     </header>
                     <div className={cn('flex flex-1 flex-col gap-4 p-4 lg:p-6', contentClassName)}>{children}</div>
