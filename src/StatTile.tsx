@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 type StatTileProps = { label: ReactNode; value: ReactNode; detail?: ReactNode; icon?: ReactNode } & Omit<useRender.ComponentProps<'div'>, 'children'>;
 
-/** Indicateur d'un tableau de bord : libellé, valeur, détail facultatif. Avec `render={<a href="…" />}`, la tuile entière mène à l'écran détaillé. */
+/** Dashboard metric. With `render={<a href="…" />}` the whole tile links to the detail screen. */
 export function StatTile({ label, value, detail, icon, className, render, ...props }: StatTileProps) {
     return useRender({
         defaultTagName: 'div',

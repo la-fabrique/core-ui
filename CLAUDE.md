@@ -107,6 +107,7 @@ src/
 
 ## Code
 
-- No dead code, no `console.log`, no comments paraphrasing the code; a comment explains a why.
+- No dead code, no `console.log`.
+- Comments in English, only for the why (constraint, non-obvious choice, pitfall): never the what or the how, which the code already says. If the code is enough, no comment.
 - Naming: components in `PascalCase`, shared component files `PascalCase.tsx`, primitives `kebab-case.tsx`, `onXxx` handler props and `handleXxx` internally.
 - Repository style: 4-space indent, single quotes, semicolons.

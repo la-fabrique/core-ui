@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import type { ComponentProps } from 'react';
 
-/** Section sur fond de carte ; accent la met en avant comme étape principale de l'écran. */
+/** Card-backed section; `accent` highlights it as the main step of the screen. */
 export function Surface({ accent, className, ...props }: { accent?: boolean } & ComponentProps<'section'>) {
     return (
         <section

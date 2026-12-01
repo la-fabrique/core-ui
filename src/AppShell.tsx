@@ -32,15 +32,15 @@ import {
 } from './primitives/sidebar.tsx';
 import { TooltipProvider } from './primitives/tooltip.tsx';
 
-/** Entrée de navigation : sans `link`, elle est affichée mais inactive (écran à venir). */
+/** Without `link`, the item is shown disabled (screen not available yet). */
 export type ShellNavItem = { label: string; icon: ReactNode; link?: ReactElement; active?: boolean; badge?: ReactNode };
 
-/** Élément du fil d'Ariane : le dernier désigne la page courante. */
+/** The last crumb is the current page. */
 export type ShellCrumb = { label: string; link?: ReactElement };
 
 export type ShellUser = { name: string; detail?: string };
 
-/** Textes propres à la coquille, fournis par la web-app dans sa langue : la bibliothèque n'en porte aucun. */
+/** Supplied by the app in its own language: the library ships no UI text. */
 export type ShellTexts = {
     navigation: string;
     otherApps: string;
@@ -50,7 +50,6 @@ export type ShellTexts = {
     menuTitle: string;
     menuDescription: string;
 };
-
 
 const initialsOf = (name: string) =>
     name
@@ -75,7 +74,7 @@ function ShellNav({ label, items, className }: { label: string; items: ShellNavI
                                     disabled={!item.link}
                                     aria-disabled={!item.link || undefined}
                                     render={item.link}
-                                    // Sur mobile, le menu recouvre la page : il se referme une fois la destination choisie.
+                                    // On mobile the menu covers the page, so close it once a destination is picked.
                                     onClick={() => isMobile && setOpenMobile(false)}
                                 >
                                     {item.icon}
@@ -158,23 +157,22 @@ function ShellBreadcrumb({ crumbs, label }: { crumbs: ShellCrumb[]; label: strin
     );
 }
 
-/** Coquille des interfaces : barre latérale repliable, en-tête avec fil d'Ariane, contenu de l'écran. */
+/** App layout: collapsible sidebar, header with breadcrumb, screen content. */
 export function AppShell(props: {
     title: string;
     subtitle?: string;
     logo: ReactNode;
     home: ReactElement;
     nav: ShellNavItem[];
-    /** Autres interfaces de la plateforme, en bas de la barre latérale. */
+    /** Links to other apps, pinned to the bottom of the sidebar. */
     otherApps?: ShellNavItem[];
-    /** Contenu propre à l'écran, sous la navigation (masqué quand la barre est repliée en icônes). */
+    /** Rendered below the navigation; hidden when the sidebar is collapsed to icons. */
     sidebar?: ReactNode;
     crumbs: ShellCrumb[];
-    /** Actions propres à l'écran, à droite de l'en-tête. */
     headerEnd?: ReactNode;
     user: ShellUser;
     onLogout: () => void;
-    /** Classes de la colonne de contenu, pour un écran qui gère lui-même ses marges ou sa hauteur. */
+    /** For screens that manage their own padding or height. */
     contentClassName?: string;
     texts: ShellTexts;
     children: ReactNode;

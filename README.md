@@ -30,6 +30,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 
 - 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
 - 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 19 primitives built on Base UI.
+- 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`, `closeLabel` on `dialog` and `sheet`, `sheetTitle`/`sheetDescription` on `sidebar`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
 - ⚡ **Zero build step** — exports point to TypeScript sources: your bundler compiles and tree-shakes only what you import.
 - 📦 **No registry** — install straight from a GitHub tag.
