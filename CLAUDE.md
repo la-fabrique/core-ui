@@ -23,6 +23,7 @@ src/
 
 ## Règles
 
+- Commentaires en anglais, uniquement pour le pourquoi (contrainte, choix non évident, piège) : jamais le quoi ni le comment, que le code dit déjà. Si le code suffit, aucun commentaire.
 - Générique : aucune valeur propre à la plateforme ni à une web-app (adresse, nom de client OAuth, route, libellé métier). Ce qui varie est un paramètre, fourni par la web-app (`createOidcAuth({ authority, clientId, homePath })`).
 - Aucun appel à une API de la plateforme, aucun routeur imposé : un mécanisme rend des fonctions, la web-app les branche.
 - Une web-app importe `core-ui/primitives/<composant>`, `core-ui/<Composant>` ou `core-ui/<capacité>`, et `core-ui/theme.css` dans `main.tsx`.

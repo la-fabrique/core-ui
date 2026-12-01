@@ -41,7 +41,7 @@ function DialogContent({
     closeLabel,
     ...props
 }: DialogPrimitive.Popup.Props & {
-    /** Libellé, dans la langue de la web-app, du bouton de fermeture : sans lui, pas de bouton. */
+    /** Close button label in the app's language; omit it to hide the button. */
     closeLabel?: string;
 }) {
     return (
@@ -77,7 +77,7 @@ function DialogFooter({
     children,
     ...props
 }: React.ComponentProps<'div'> & {
-    /** Libellé, dans la langue de la web-app, du bouton de fermeture : sans lui, pas de bouton. */
+    /** Close button label in the app's language; omit it to hide the button. */
     closeLabel?: string;
 }) {
     return (

@@ -1,5 +1,4 @@
-# Un tag vX.Y.Z crée la release GitHub du package, avec son archive npm en pièce jointe.
-# Les projets consomment le tag : "core-ui": "github:la-fabrique/core-ui#vX.Y.Z".
+# Apps depend on the tag itself ("core-ui": "github:la-fabrique/core-ui#vX.Y.Z"); the release only attaches the npm tarball.
 name: release
 
 on:
@@ -20,7 +19,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      # Le tag doit correspondre à la version de package.json.
       - run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - run: npm pack
       - run: gh release create "$GITHUB_REF_NAME" core-ui-*.tgz --generate-notes
