@@ -38,7 +38,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 ## Installation
 
 ```bash
-npm install github:la-fabrique/core-ui#v0.2.0
+npm install github:la-fabrique/core-ui#v0.3.0
 ```
 
 Peer dependencies: `react` and `react-dom` 19.
@@ -160,7 +160,7 @@ npm run typecheck
 2. Push a matching tag:
 
    ```bash
-   git tag v0.2.0 && git push origin v0.2.0
+   git tag v0.3.0 && git push origin v0.3.0
    ```
 
 The `release` workflow checks the types, makes sure the tag matches the version, and publishes a GitHub release with the package archive.
