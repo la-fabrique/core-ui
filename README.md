@@ -142,7 +142,7 @@ Check the types before pushing:
 npm run typecheck
 ```
 
-CI runs only when code changes (`src/`, dependencies, TypeScript config); documentation-only changes skip it.
+`main` only changes through a pull request, which needs the CI typecheck to pass.
 
 ## Release
 
