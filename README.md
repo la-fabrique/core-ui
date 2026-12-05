@@ -136,6 +136,16 @@ cd my-app && npm link ../core-ui
 
 When linked, let Vite serve the fonts from outside your project: `server: { fs: { allow: ['.', '../core-ui'] } }`.
 
+Browse the components in Storybook (`storybook/`, a separate project that uses core-ui like an app does):
+
+```bash
+npm install                   # core-ui's own dependencies, used by the linked package
+cd storybook && npm install
+npm run storybook             # http://localhost:6006
+```
+
+The theme follows the system setting: switch to dark mode in the browser (DevTools → Rendering → `prefers-color-scheme`).
+
 Check the types before pushing:
 
 ```bash

@@ -8,6 +8,7 @@ src/
 ├─ primitives/        shadcn/ui components on Base UI (button, dialog…)
 ├─ <Component>.tsx    components shared by the interfaces (AppShell, Feedback, PageHeading…)
 └─ <capability>/      common non-visual code, one folder per capability (auth/: OpenID Connect sign-in for a SPA)
+storybook/            component gallery: a separate project with its own package.json, not shipped
 ```
 
 ## Where code goes
@@ -31,6 +32,7 @@ src/
 - Don't add libraries. The dependencies in `package.json` are enough: React, Base UI, `cn`, `class-variance-authority`, `lucide-react`, Tailwind, `oidc-client-ts`.
 - Need a new component: copy it (`npx shadcn add <component>`, or copy-paste from the shadcn/ui docs), then adapt it. Copied code is ours.
 - Need a utility (date, debounce, formatting): a few lines written here, or a browser API (`Intl`, `URL`, `AbortController`, `structuredClone`), rather than a package.
+- `storybook/` is tooling, not the library: its own dependencies (Storybook, Vite) stay in `storybook/package.json`, exact versions. Stories use the CSF Next format (`preview.meta()`, `meta.story()`), with no default export; only the `.storybook/` config files need one.
 - If a dependency is truly unavoidable: exact version (no `^`), actively maintained, no heavy transitive dependencies, justified in the commit.
 
 ## Components
