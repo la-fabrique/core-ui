@@ -1,16 +1,8 @@
+# No paths filter: typecheck is a required check on main, and a filtered-out run would leave the PR blocked.
 name: ci
 
 on:
-  push:
-    branches: [main]
-    paths: &code
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.json'
-      - '.github/workflows/ci.yml'
   pull_request:
-    paths: *code
 
 jobs:
   typecheck:

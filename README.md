@@ -29,7 +29,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 ## Why core-ui
 
 - 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
-- 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 19 primitives built on Base UI.
+- 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 20 primitives built on Base UI.
 - 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`, `closeLabel` on `dialog` and `sheet`, `sheetTitle`/`sheetDescription` on `sidebar`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
 - ⚡ **Zero build step** — exports point to TypeScript sources: your bundler compiles and tree-shakes only what you import.
@@ -104,7 +104,7 @@ const user = await auth.start();
 
 | Import | Contents |
 | --- | --- |
-| `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, dark mode |
+| `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, dark mode, `shimmer` utility for pending text |
 | `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims` |
 | `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts` |
 | `core-ui/PageHeading` | Page title with lead text and actions |
@@ -112,7 +112,7 @@ const user = await auth.start();
 | `core-ui/Feedback` | `ErrorAlert`, `Notice`, `Loading` |
 | `core-ui/ToneBadge` | Status badge: `ok`, `warn`, `neutral`, `danger` |
 | `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render` |
-| `core-ui/primitives/*` | `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip` |
+| `core-ui/primitives/*` | `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip` |
 
 ## Vite setup
 
@@ -142,7 +142,7 @@ Check the types before pushing:
 npm run typecheck
 ```
 
-CI runs only when code changes (`src/`, dependencies, TypeScript config); documentation-only changes skip it.
+`main` only changes through a pull request, which needs the CI typecheck to pass.
 
 ## Release
 
