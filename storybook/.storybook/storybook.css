@@ -1,0 +1,4 @@
+@import 'core-ui/theme.css';
+
+/* theme.css only scans core-ui's src/: classes used only in stories are found here. */
+@source '../stories';

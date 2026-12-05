@@ -1,0 +1,26 @@
+{
+  "name": "core-ui-storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build": "storybook build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "core-ui": "file:..",
+    "lucide-react": "1.70.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "11.0.2",
+    "@tailwindcss/vite": "4.3.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "storybook": "11.0.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}
