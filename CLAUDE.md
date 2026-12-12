@@ -7,7 +7,7 @@ src/
 ├─ theme.css          Tailwind v4, shadcn/ui variables, colors and fonts
 ├─ primitives/        shadcn/ui components on Base UI (button, dialog…)
 ├─ <Component>.tsx    components shared by the interfaces (AppShell, Feedback, PageHeading…)
-└─ <capability>/      common non-visual code, one folder per capability (auth/: OpenID Connect sign-in for a SPA)
+└─ <capability>/      common non-visual code, one folder per capability (auth/: OpenID Connect sign-in for a SPA, table/: sort, search, filter and pagination state)
 storybook/            component gallery: a separate project with its own package.json, not shipped
 ```
 

@@ -1,0 +1,187 @@
+import { SortableTableHead, TableFilter, TablePagination, TableSearch, TableToolbar, TableToolbarActions } from 'core-ui/DataTable';
+import { Button } from 'core-ui/primitives/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'core-ui/primitives/table';
+import { activeFilterCount, includesChoice, matchesText, type TableState, type TableView, useTableState, viewRows } from 'core-ui/table';
+import { type Tone, ToneBadge } from 'core-ui/ToneBadge';
+import { PlusIcon } from 'lucide-react';
+import { useDeferredValue, useEffect, useState } from 'react';
+import preview from '../.storybook/preview.tsx';
+
+type Member = { name: string; team: string; status: 'active' | 'invited' | 'inactive'; commits: number };
+type Column = 'name' | 'team' | 'commits';
+type Filters = { status: Member['status'][]; team: string[] };
+
+const STATUSES: Member['status'][] = ['active', 'invited', 'inactive'];
+const TONES: Record<Member['status'], Tone> = { active: 'ok', invited: 'warn', inactive: 'neutral' };
+const FIRST_NAMES = ['Élodie', 'Marc', 'Zoé', 'Amir', 'Inès', 'Hugo', 'Léa'];
+const TEAMS = ['Design', 'Platform', 'Mobile', 'Data', 'Support'];
+
+const MEMBERS: Member[] = Array.from({ length: 87 }, (_, index) => ({
+    name: `${FIRST_NAMES[index % FIRST_NAMES.length]} ${index + 1}`,
+    team: TEAMS[index % TEAMS.length] ?? '',
+    status: STATUSES[index % STATUSES.length] ?? 'active',
+    commits: (index * 7919) % 1000
+}));
+
+const SORT_BY = { name: (member: Member) => member.name, team: (member: Member) => member.team, commits: (member: Member) => member.commits };
+
+const VIEW_OPTIONS = {
+    search: (member: Member, query: string) => matchesText(query, member.name, member.team),
+    filter: (member: Member, filters: Partial<Filters>) => includesChoice(filters.status, member.status) && includesChoice(filters.team, member.team),
+    sortBy: SORT_BY
+};
+
+const meta = preview.meta({
+    title: 'Components/DataTable',
+    parameters: { layout: 'padded' }
+});
+
+function MembersTable({
+    view,
+    state,
+    table,
+    page,
+    pending,
+    searchDelay
+}: {
+    view: Pick<TableView<Member>, 'rows' | 'total'>;
+    /** The view's page in the browser, where it is clamped; the requested page with an API. */
+    page: number;
+    state: TableState<Column, Filters>;
+    table: ReturnType<typeof useTableState<Column, Filters>>;
+    pending?: boolean;
+    /** Only an API needs it: in the browser each keystroke filters at once. */
+    searchDelay?: number;
+}) {
+    const directionOf = (column: Column) => (state.sort?.key === column ? state.sort.direction : undefined);
+    return (
+        <div className="flex w-full max-w-3xl flex-col gap-3">
+            <TableToolbar>
+                <TableSearch
+                    value={state.query}
+                    onValueChange={table.setQuery}
+                    delay={searchDelay}
+                    clearLabel="Clear search"
+                    placeholder="Name or team"
+                    aria-label="Search members"
+                />
+                <TableFilter
+                    label="Status"
+                    options={STATUSES.map(status => ({ value: status, label: status }))}
+                    value={state.filters.status}
+                    onValueChange={status => table.setFilter('status', status)}
+                    clearLabel="Clear"
+                />
+                <TableFilter
+                    label="Team"
+                    options={TEAMS.map(team => ({ value: team, label: team }))}
+                    value={state.filters.team}
+                    onValueChange={team => table.setFilter('team', team)}
+                    clearLabel="Clear"
+                />
+                {activeFilterCount(state.filters) > 0 && (
+                    <Button variant="ghost" onClick={table.clearFilters}>
+                        Reset filters
+                    </Button>
+                )}
+                <TableToolbarActions>
+                    <Button>
+                        <PlusIcon /> Invite
+                    </Button>
+                </TableToolbarActions>
+            </TableToolbar>
+            <Table aria-label="Members" aria-busy={pending} className="aria-busy:opacity-60">
+                <TableHeader>
+                    <TableRow>
+                        <SortableTableHead direction={directionOf('name')} onSort={() => table.toggleSort('name')}>
+                            Name
+                        </SortableTableHead>
+                        <SortableTableHead direction={directionOf('team')} onSort={() => table.toggleSort('team')}>
+                            Team
+                        </SortableTableHead>
+                        <TableHead>Status</TableHead>
+                        <SortableTableHead direction={directionOf('commits')} onSort={() => table.toggleSort('commits')} align="end">
+                            Commits
+                        </SortableTableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {view.rows.length === 0 && !pending ? (
+                        <TableRow>
+                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                No member matches.
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        view.rows.map(member => (
+                            <TableRow key={member.name}>
+                                <TableCell className="font-medium">{member.name}</TableCell>
+                                <TableCell>{member.team}</TableCell>
+                                <TableCell>
+                                    <ToneBadge tone={TONES[member.status]}>{member.status}</ToneBadge>
+                                </TableCell>
+                                <TableCell className="text-right tabular-nums">{member.commits}</TableCell>
+                            </TableRow>
+                        ))
+                    )}
+                </TableBody>
+            </Table>
+            <TablePagination
+                aria-label="Members pages"
+                page={page}
+                pageSize={state.pageSize}
+                total={view.total}
+                onPageChange={table.setPage}
+                pageSizes={[10, 25, 50]}
+                onPageSizeChange={table.setPageSize}
+                summary={({ from, to, total }) => `${from}–${to} of ${total}`}
+                labels={{ previous: 'Previous page', next: 'Next page', pageSize: 'Rows per page' }}
+            />
+        </div>
+    );
+}
+
+function ClientSide() {
+    const table = useTableState<Column, Filters>({ defaultValue: { pageSize: 10 } });
+    const query = useDeferredValue(table.state.query);
+    const view = viewRows(MEMBERS, { ...table.state, query }, VIEW_OPTIONS);
+    return <MembersTable view={view} page={view.page} state={table.state} table={table} />;
+}
+
+export const Client = meta.story({
+    name: 'Client side',
+    render: () => <ClientSide />
+});
+
+// Stands for the API: it searches, sorts and paginates, and answers after a delay.
+function fetchMembers(state: TableState<Column, Filters>, signal: AbortSignal): Promise<TableView<Member>> {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(viewRows(MEMBERS, state, VIEW_OPTIONS)), 400);
+        signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+        });
+    });
+}
+
+function ServerSide() {
+    const table = useTableState<Column, Filters>({ defaultValue: { pageSize: 10 } });
+    const { state } = table;
+    const [result, setResult] = useState<{ for: TableState<Column, Filters>; view: TableView<Member> }>();
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchMembers(state, controller.signal).then(
+            view => setResult({ for: state, view }),
+            () => {}
+        );
+        return () => controller.abort();
+    }, [state]);
+    const view = result?.view ?? { rows: [], total: 0 };
+    // The page comes from the state, not the last answer, so quick clicks on next don't ask twice for the same page.
+    return <MembersTable view={view} page={state.page} state={state} table={table} pending={result?.for !== state} searchDelay={300} />;
+}
+
+export const Server = meta.story({
+    name: 'Server side',
+    render: () => <ServerSide />
+});
