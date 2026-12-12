@@ -15,6 +15,7 @@
   "exports": {
     "./theme.css": "./src/theme.css",
     "./auth": "./src/auth/oidc.ts",
+    "./table": "./src/table/table-state.ts",
     "./primitives/*": "./src/primitives/*.tsx",
     "./*": "./src/*.tsx"
   },
