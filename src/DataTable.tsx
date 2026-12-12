@@ -63,7 +63,10 @@ export function TableToolbarActions({ className, ...props }: ComponentProps<'div
 type TableSearchProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue' | 'onChange' | 'ref'> & {
     value: string;
     onValueChange: (value: string) => void;
-    /** Milliseconds of typing pause before `onValueChange`, so a search sent to the API waits for the user to stop typing. */
+    /**
+     * Milliseconds of typing pause before `onValueChange`, so a search sent to the API waits for the user to stop typing.
+     * A reset to the value already committed cannot be seen from the props: change the `key` to drop the text still waiting.
+     */
     delay?: number;
     /** Accessible name of the button that empties the field. */
     clearLabel: string;
@@ -73,21 +76,34 @@ type TableSearchProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaul
 export function TableSearch({ value, onValueChange, delay = 0, clearLabel, className, onKeyDown, ...props }: TableSearchProps) {
     const [draft, setDraft] = useState(value);
     const [shown, setShown] = useState(value);
+    const [sent, setSent] = useState(value);
+    const [resets, setResets] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-    useEffect(() => () => clearTimeout(timer.current), []);
+    // Runs on unmount and on each outside reset, so text still waiting is not sent over the new value.
+    useEffect(() => () => clearTimeout(timer.current), [resets]);
 
-    // The caller may change the value itself, for instance when resetting the table.
+    // The value coming back from our own `onValueChange` must not overwrite what was typed since;
+    // any other value comes from the caller, for instance when resetting the table.
     if (value !== shown) {
         setShown(value);
-        setDraft(value);
+        if (value !== sent) {
+            setSent(value);
+            setDraft(value);
+            setResets(count => count + 1);
+        }
+    }
+
+    function send(next: string) {
+        setSent(next);
+        onValueChange(next);
     }
 
     function handleChange(next: string) {
         setDraft(next);
         clearTimeout(timer.current);
-        if (delay > 0 && next !== '') timer.current = setTimeout(() => onValueChange(next), delay);
-        else onValueChange(next);
+        if (delay > 0 && next !== '') timer.current = setTimeout(() => send(next), delay);
+        else send(next);
     }
 
     function handleClear() {
@@ -220,8 +236,12 @@ export function TablePagination({
 }: TablePaginationProps) {
     const sizeId = useId();
     const pageCount = pageCountOf(total, pageSize);
-    const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-    const to = Math.min(page * pageSize, total);
+    // The requested page may lie past the end, for instance when the API total shrinks under it.
+    const current = Math.min(Math.max(1, page), pageCount);
+    const from = total === 0 ? 0 : (current - 1) * pageSize + 1;
+    const to = Math.min(current * pageSize, total);
+    // A select without the current size would show the first option and ignore its choice.
+    const sizes = pageSizes && !pageSizes.includes(pageSize) ? [...pageSizes, pageSize].toSorted((a, b) => a - b) : pageSizes;
     return (
         <nav data-slot="table-pagination" className={cn('flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground', className)} {...props}>
             {summary && (
@@ -230,11 +250,11 @@ export function TablePagination({
                 </p>
             )}
             <div className="ml-auto flex items-center gap-4">
-                {pageSizes && onPageSizeChange && (
+                {sizes && onPageSizeChange && (
                     <div className="flex items-center gap-2">
                         {labels.pageSize && <label htmlFor={sizeId}>{labels.pageSize}</label>}
                         <NativeSelect id={sizeId} size="sm" value={pageSize} onChange={event => onPageSizeChange(Number(event.target.value))}>
-                            {pageSizes.map(size => (
+                            {sizes.map(size => (
                                 <NativeSelectOption key={size} value={size}>
                                     {size}
                                 </NativeSelectOption>
@@ -243,13 +263,13 @@ export function TablePagination({
                     </div>
                 )}
                 <div className="flex items-center gap-1">
-                    <Button variant="outline" size="icon-sm" aria-label={labels.previous} disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+                    <Button variant="outline" size="icon-sm" aria-label={labels.previous} disabled={current <= 1} onClick={() => onPageChange(current - 1)}>
                         <ChevronLeftIcon />
                     </Button>
                     <span data-slot="table-pagination-page" className="min-w-12 text-center tabular-nums">
-                        {page} / {pageCount}
+                        {current} / {pageCount}
                     </span>
-                    <Button variant="outline" size="icon-sm" aria-label={labels.next} disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
+                    <Button variant="outline" size="icon-sm" aria-label={labels.next} disabled={current >= pageCount} onClick={() => onPageChange(current + 1)}>
                         <ChevronRightIcon />
                     </Button>
                 </div>

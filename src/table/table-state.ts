@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 export type SortDirection = 'ascending' | 'descending';
 
@@ -25,20 +25,26 @@ export type TableStateOptions<K extends string, F extends TableFilters> = {
     onValueChange?: (value: TableState<K, F>) => void;
 };
 
-const DEFAULT_STATE = { query: '', filters: {}, page: 1, pageSize: 25 };
-
 /** Sort, search and pagination state of a table, with the page reset whenever the rows change. */
 export function useTableState<K extends string = string, F extends TableFilters = TableFilters>({
     defaultValue,
     value,
     onValueChange
 }: TableStateOptions<K, F> = {}) {
-    const [internal, setInternal] = useState<TableState<K, F>>(() => ({ ...DEFAULT_STATE, ...defaultValue }));
+    const [internal, setInternal] = useState<TableState<K, F>>(() => withDefaults(defaultValue));
     const state = value ?? internal;
+    // Updates read this rather than `state`, so two of them in one event chain, or one from a stale
+    // closure such as a debounce timer, build on each other instead of the last render.
+    const latest = useRef(state);
+    useLayoutEffect(() => {
+        latest.current = state;
+    }, [state]);
 
     function update(change: (current: TableState<K, F>) => TableState<K, F>) {
-        if (value === undefined) setInternal(change);
-        onValueChange?.(change(state));
+        const next = change(latest.current);
+        latest.current = next;
+        if (value === undefined) setInternal(next);
+        onValueChange?.(next);
     }
 
     return {
@@ -52,6 +58,17 @@ export function useTableState<K extends string = string, F extends TableFilters 
         clearFilters: () => update(current => ({ ...current, filters: {}, page: 1 })),
         setPage: (page: number) => update(current => ({ ...current, page })),
         setPageSize: (pageSize: number) => update(current => ({ ...current, pageSize, page: 1 }))
+    };
+}
+
+// Field by field, so a default given as `undefined` (an absent search parameter) keeps the built-in default.
+function withDefaults<K extends string, F extends TableFilters>(defaultValue: Partial<TableState<K, F>> = {}): TableState<K, F> {
+    return {
+        sort: defaultValue.sort,
+        query: defaultValue.query ?? '',
+        filters: defaultValue.filters ?? {},
+        page: defaultValue.page ?? 1,
+        pageSize: defaultValue.pageSize ?? 25
     };
 }
 
@@ -116,13 +133,22 @@ export function viewRows<T, K extends string, F extends TableFilters>(
     return { rows: sorted.slice(start, start + state.pageSize), total: sorted.length, page, pageCount };
 }
 
-// Empty values stay last whatever the direction.
+// Empty values, NaN and invalid dates included, stay last whatever the direction.
 function compareValues(a: SortValue, b: SortValue, sign: number): number {
-    if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
-    if (typeof a === 'string' && typeof b === 'string') return sign * collator.compare(a, b);
-    const x = a instanceof Date ? a.getTime() : a;
-    const y = b instanceof Date ? b.getTime() : b;
+    const x = comparable(a);
+    const y = comparable(b);
+    if (x === undefined || y === undefined) return x === undefined ? (y === undefined ? 0 : 1) : -1;
+    // Mixed types are grouped by type, so the comparison stays consistent and the sort stable.
+    const typeOfX = typeof x === 'bigint' ? 'number' : typeof x;
+    const typeOfY = typeof y === 'bigint' ? 'number' : typeof y;
+    if (typeOfX !== typeOfY) return sign * (typeOfX < typeOfY ? -1 : 1);
+    if (typeof x === 'string' && typeof y === 'string') return sign * collator.compare(x, y);
     return sign * (x < y ? -1 : x > y ? 1 : 0);
+}
+
+function comparable(value: SortValue): string | number | bigint | boolean | undefined {
+    const plain = value instanceof Date ? value.getTime() : value;
+    return plain == null || Number.isNaN(plain) ? undefined : plain;
 }
 
 /** Whether a multiple-choice filter lets the value through: nothing chosen lets everything through. */
