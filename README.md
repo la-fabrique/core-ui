@@ -30,7 +30,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 
 - 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
 - 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 20 primitives built on Base UI.
-- 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`, `closeLabel` on `dialog` and `sheet`, `sheetTitle`/`sheetDescription` on `sidebar`).
+- 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`; `closeLabel` on `DialogContent` and `DialogFooter` from `core-ui/primitives/dialog`, and on `SheetContent` from `core-ui/primitives/sheet`; `sheetTitle`/`sheetDescription` on the `Sidebar` primitive from `core-ui/primitives/sidebar`, which `AppShell` fills from `texts.menuTitle` and `texts.menuDescription`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
 - ⚡ **Zero build step** — exports point to TypeScript sources: your bundler compiles and tree-shakes only what you import.
 - 📦 **No registry** — install straight from a GitHub tag.
@@ -41,7 +41,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 npm install github:la-fabrique/core-ui#v0.4.0
 ```
 
-Peer dependencies: `react` and `react-dom` 19.
+Peer dependencies, pinned to exact versions: `react` and `react-dom` `19.3.1`, `@types/react` `19.3.0`. Install these same versions in your app.
 
 ## Quick start
 
@@ -85,6 +85,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 ```
 
+Other `AppShell` props, all optional:
+
+- `subtitle`: a second line under the title, in the sidebar header.
+- `otherApps`: links to other apps (same shape as `nav`), pinned to the bottom of the sidebar.
+- `sidebar`: content rendered below the navigation; hidden when the sidebar is collapsed to icons.
+- `contentClassName`: classes for the content area, for screens that manage their own padding or height.
+
+A `nav` or `otherApps` item without `link` is shown disabled (screen not available yet).
+
 Sign users in with any OpenID Connect provider:
 
 ```ts
@@ -94,11 +103,21 @@ export const auth = createOidcAuth({
     authority: 'https://sso.example.com/realms/acme',
     clientId: 'my-app',
     homePath: '/',
+    // Optional: scope: 'openid' (default), callbackPath: '/callback' (default).
 });
 
 // Completes the callback, resumes the session, or redirects to sign-in.
 const user = await auth.start();
+// null: the page is redirecting to sign-in and about to unload, render nothing.
+if (user) render(user);
 ```
+
+On the authorization server, register for your client:
+
+- `<origin>/callback` as a redirect URI (or `<origin>` + your `callbackPath`), where sign-in returns;
+- `<origin>/` as a post-logout redirect URI, where `signOut()` returns.
+
+`scope` defaults to `openid`: request more (`'openid profile email'`) if your app needs it. The session is kept in `sessionStorage`: it lasts as long as the tab, and each new tab goes through the sign-in redirect again (with no prompt while the provider session is still active).
 
 ## What's inside
 
@@ -133,10 +152,20 @@ export default defineConfig({
 
 Work on core-ui and see your changes live in an app:
 
-```bash
-git clone https://github.com/la-fabrique/core-ui.git
-cd my-app && npm link ../core-ui
-```
+1. Clone core-ui next to your app, so both folders share the same parent:
+
+   ```bash
+   # in the parent folder of your app
+   git clone https://github.com/la-fabrique/core-ui.git
+   cd core-ui && npm install
+   ```
+
+2. Link it from your app's folder:
+
+   ```bash
+   # in your app's folder, e.g. ../my-app
+   npm link ../core-ui
+   ```
 
 When linked, let Vite serve the fonts from outside your project: `server: { fs: { allow: ['.', '../core-ui'] } }`.
 
