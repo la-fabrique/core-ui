@@ -29,7 +29,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 ## Why core-ui
 
 - 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
-- 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 23 primitives built on Base UI.
+- 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 24 primitives built on Base UI.
 - 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`; `confirmLabel` and `cancelLabel` on `ConfirmDialog`; `label` and `closeLabel` on `Toaster`; `closeLabel` on `DialogContent` and `DialogFooter` from `core-ui/primitives/dialog`, and on `SheetContent` from `core-ui/primitives/sheet`; `sheetTitle`/`sheetDescription` on the `Sidebar` primitive from `core-ui/primitives/sidebar`, which `AppShell` fills from `texts.menuTitle` and `texts.menuDescription`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
 - ⚡ **Zero build step** — exports point to TypeScript sources: your bundler compiles and tree-shakes only what you import.
@@ -142,8 +142,9 @@ On the authorization server, register for your client:
 | `core-ui/BadgeList` | Short labels on one line (`max`, 3 by default), the rest behind a `+N` button opening a panel with every badge; `variant`: `secondary` (default), `outline`, `default`, `success`, `warning`, `destructive`; `empty` text when there are none; `label` and `moreLabel` name the list and the button; fits a `DataTable` cell |
 | `core-ui/DataTable` | Table toolbar and header: `SortableTableHead`, `TableToolbar`, `TableToolbarActions`, `TableSearch` (clear button, optional typing delay), `TableFilter` (multiple choice), `TablePagination`, `TableEmpty` (an `EmptyState` row spanning `colSpan` columns, for no row or no match), `TableSkeleton` (a `TableBody` of `rows` × `columns` skeletons under the real header while rows load, `aria-busy` with a `label` for screen readers); for rows sorted and filtered in the browser or by the API |
 | `core-ui/FileUpload` | `FileDropzone` (click, tap, keyboard or drag and drop; rejected files and folders reported with their reason; `stacked` or `inline`), `FileDropzoneIcon`, `FileDropzoneTitle`, `FileDropzoneDescription`, `FileUploadList`, `FileUploadItem` (preview, size, progress, message, actions), `FileChip` (compact tile from a name, type and size alone, for attachments: progress, actions, `render`), `FilePreview`, `FileProgress`; `FileUploadItem` and `FileChip` take a `sizeLabel` to word the size their own way |
+| `core-ui/ScoreMeter` | A score or a share read at a glance (passed and failed examples): `value` and `max` read by screen readers with the app's `aria-valuetext`, `parts` (`{ value, tone }`, tones of `ToneBadge`) for the bar's breakdown, visible `label` and `valueLabel`; `size="sm"` fits a `DataTable` cell next to a `ToneBadge` |
 | `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render`; `loading` (the text read by screen readers) shows skeletons at the same size, `aria-busy` |
-| `core-ui/primitives/*` | `alert`, `alert-dialog`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `toast`, `tooltip` |
+| `core-ui/primitives/*` | `alert`, `alert-dialog`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `meter`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `toast`, `tooltip` |
 
 ## Vite setup
 
