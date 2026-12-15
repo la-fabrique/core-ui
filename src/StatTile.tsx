@@ -45,7 +45,7 @@ export function StatTile({ label, value, detail, icon, loading, className, rende
                                 <span className="font-heading text-3xl font-semibold tabular-nums" data-slot="stat-tile-value">
                                     {value}
                                 </span>
-                                {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
+                                {detail != null && detail !== false && <span className="text-xs text-muted-foreground">{detail}</span>}
                             </>
                         )}
                     </>

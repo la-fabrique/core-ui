@@ -28,6 +28,11 @@ describe('matchesAccept', () => {
         assert.equal(matchesAccept(file('scan', 'image/png'), 'application/pdf, image/png'), true);
         assert.equal(matchesAccept(file('clip.mp4', 'video/mp4'), 'image/*'), false);
     });
+
+    test('accepts everything with a catch-all rule', () => {
+        assert.equal(matchesAccept(file('report.pdf', 'application/pdf'), '*/*'), true);
+        assert.equal(matchesAccept(file('notes'), 'image/png, *'), true);
+    });
 });
 
 describe('validateFiles', () => {

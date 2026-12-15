@@ -57,7 +57,7 @@ export function matchesAccept(file: File, accept?: string) {
         .split(',')
         .map(rule => rule.trim().toLowerCase())
         .filter(Boolean);
-    if (rules.length === 0) return true;
+    if (rules.length === 0 || rules.some(rule => rule === '*' || rule === '*/*')) return true;
     const name = file.name.toLowerCase();
     const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : '';
     const types = [file.type.toLowerCase(), TYPE_BY_EXTENSION[extension] ?? ''];

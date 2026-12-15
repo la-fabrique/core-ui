@@ -80,7 +80,7 @@ function ShellNav({ label, items, className }: { label: string; items: ShellNavI
                                     {item.icon}
                                     <span>{item.label}</span>
                                 </SidebarMenuButton>
-                                {item.badge && (
+                                {item.badge != null && item.badge !== false && (
                                     <SidebarMenuBadge className="-translate-y-1/2 text-muted-foreground peer-data-[size=default]/menu-button:top-1/2">
                                         {item.badge}
                                     </SidebarMenuBadge>

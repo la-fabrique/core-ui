@@ -20,6 +20,24 @@ type SidebarContextProps = {
     toggleSidebar: () => void;
 };
 
+// Storage throws when site data is blocked or in a sandboxed iframe, and is missing outside a browser:
+// the sidebar then simply doesn't remember its state.
+function readSavedOpen(): string | null {
+    try {
+        return localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function saveOpen(open: boolean) {
+    try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(open));
+    } catch {
+        // Not remembered, see readSavedOpen.
+    }
+}
+
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 
 function useSidebar() {
@@ -48,7 +66,7 @@ function SidebarProvider({
     const [openMobile, setOpenMobile] = React.useState(false);
 
     const [_open, _setOpen] = React.useState(() => {
-        const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+        const saved = readSavedOpen();
         return saved === null ? defaultOpen : saved === 'true';
     });
     const open = openProp ?? _open;
@@ -61,7 +79,7 @@ function SidebarProvider({
                 _setOpen(openState);
             }
 
-            localStorage.setItem(SIDEBAR_STORAGE_KEY, String(openState));
+            saveOpen(openState);
         },
         [setOpenProp, open]
     );

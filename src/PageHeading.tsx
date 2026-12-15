@@ -6,7 +6,7 @@ export function PageHeading({ title, lead, children }: { title: ReactNode; lead?
         <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
                 <h1>{title}</h1>
-                {lead && (
+                {lead != null && lead !== false && (
                     <p className="text-sm text-muted-foreground" data-testid="page-lead">
                         {lead}
                     </p>
