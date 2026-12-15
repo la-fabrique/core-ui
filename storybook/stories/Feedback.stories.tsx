@@ -26,26 +26,40 @@ export const LoadingState = meta.story({
     render: () => <Loading>Loading…</Loading>
 });
 
-export const Empty = meta.story({
-    name: 'EmptyState',
-    render: () => (
-        <EmptyState
-            icon={<BotIcon />}
-            title="No agent yet"
-            description="Describe your first agent to the assistant: it builds it for you."
-            action={
-                <Button>
-                    <PlusIcon />
-                    Describe an agent
-                </Button>
-            }
-        />
-    )
-});
+// Any node fits `icon` and `action`: the story offers a few to compare.
+const ICONS = { none: null, bot: <BotIcon />, wrench: <WrenchIcon /> };
+const ACTIONS = {
+    none: null,
+    button: (
+        <Button>
+            <PlusIcon />
+            Describe an agent
+        </Button>
+    ),
+    outline: <Button variant="outline">Import an agent</Button>
+};
 
-export const EmptyTitleOnly = meta.story({
-    name: 'EmptyState, title only',
-    render: () => <EmptyState title="Nothing to show" />
+type EmptyArgs = { title: string; description: string; icon: keyof typeof ICONS; action: keyof typeof ACTIONS; size: 'default' | 'sm' };
+
+export const Empty = meta.type<{ args: EmptyArgs }>().story({
+    name: 'EmptyState',
+    args: {
+        title: 'No agent yet',
+        description: 'Describe your first agent to the assistant: it builds it for you.',
+        icon: 'bot',
+        action: 'button',
+        size: 'default'
+    },
+    argTypes: {
+        title: { control: 'text' },
+        description: { control: 'text' },
+        icon: { control: 'select', options: Object.keys(ICONS) },
+        action: { control: 'select', options: Object.keys(ACTIONS) },
+        size: { control: 'select', options: ['default', 'sm'] }
+    },
+    render: ({ title, description, icon, action, size }) => (
+        <EmptyState size={size} icon={ICONS[icon]} title={title} description={description} action={ACTIONS[action]} />
+    )
 });
 
 export const EmptyInCard = meta.story({
