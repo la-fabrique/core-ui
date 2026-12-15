@@ -24,7 +24,8 @@
     "src"
   ],
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "node --test 'test/*.test.ts'"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

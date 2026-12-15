@@ -1,12 +1,21 @@
-# No paths filter: typecheck is a required check on main, and a filtered-out run would leave the PR blocked.
+# No paths filter: these jobs are required checks on main, and a filtered-out run would leave the PR blocked.
 name: ci
 
 on:
   pull_request:
 
+permissions:
+  contents: read
+
+# A new push makes the previous run of the same PR pointless.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -15,3 +24,36 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # The stories are the only code that uses the components the way an app does: a renamed prop or a broken import shows up here.
+  storybook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            storybook/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: storybook
+      - run: npm run typecheck
+        working-directory: storybook
+      - run: npm run build
+        working-directory: storybook
