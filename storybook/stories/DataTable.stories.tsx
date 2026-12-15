@@ -1,9 +1,22 @@
-import { SortableTableHead, TableEmpty, TableFilter, TablePagination, TableSearch, TableSkeleton, TableToolbar, TableToolbarActions } from 'core-ui/DataTable';
+import {
+    SortableTableHead,
+    TableEmpty,
+    TableFilter,
+    TablePagination,
+    TableRowAction,
+    TableRowActionLink,
+    TableRowActions,
+    TableRowActionsSeparator,
+    TableSearch,
+    TableSkeleton,
+    TableToolbar,
+    TableToolbarActions
+} from 'core-ui/DataTable';
 import { Button } from 'core-ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'core-ui/primitives/table';
 import { activeFilterCount, includesChoice, matchesText, type TableState, type TableView, useTableState, viewRows } from 'core-ui/table';
 import { type Tone, ToneBadge } from 'core-ui/ToneBadge';
-import { BotIcon, InboxIcon, PlusIcon, SearchXIcon, UsersIcon } from 'lucide-react';
+import { ArrowUpRightIcon, BotIcon, CopyIcon, InboxIcon, PlusIcon, SearchXIcon, Trash2Icon, UsersIcon } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import preview from '../.storybook/preview.tsx';
 
@@ -265,6 +278,107 @@ export const Loading = meta.type<{ args: LoadingArgs }>().story({
                 </TableRow>
             </TableHeader>
             <TableSkeleton rows={rows} columns={4} label={label} />
+        </Table>
+    )
+});
+
+const AGENTS = [
+    { name: 'hr-support', status: 'draft' },
+    { name: 'invoice-checker', status: 'ready' },
+    { name: 'onboarding-guide', status: 'draft' }
+] as const;
+
+type RowActionsArgs = {
+    label: string;
+    primary: boolean;
+    primaryLabel: string;
+    menu: boolean;
+    icons: boolean;
+    linkLabel: string;
+    duplicateLabel: string;
+    separator: boolean;
+    deleteLabel: string;
+    destructive: boolean;
+};
+
+export const RowActions = meta.type<{ args: RowActionsArgs }>().story({
+    name: 'Row actions',
+    args: {
+        label: 'Actions for',
+        primary: true,
+        primaryLabel: 'Declare ready',
+        menu: true,
+        icons: true,
+        linkLabel: 'Open in chat',
+        duplicateLabel: 'Duplicate',
+        separator: true,
+        deleteLabel: 'Delete',
+        destructive: true
+    },
+    argTypes: {
+        label: { control: 'text', description: 'Prefix of the menu button label, followed by the row name' },
+        primary: { control: 'boolean' },
+        primaryLabel: { control: 'text', if: { arg: 'primary' } },
+        menu: { control: 'boolean' },
+        icons: { control: 'boolean', if: { arg: 'menu' } },
+        linkLabel: { control: 'text', if: { arg: 'menu' } },
+        duplicateLabel: { control: 'text', if: { arg: 'menu' } },
+        separator: { control: 'boolean', if: { arg: 'menu' } },
+        deleteLabel: { control: 'text', if: { arg: 'menu' } },
+        destructive: { control: 'boolean', if: { arg: 'menu' } }
+    },
+    render: ({ label, primary, primaryLabel, menu, icons, linkLabel, duplicateLabel, separator, deleteLabel, destructive }) => (
+        <Table className="max-w-2xl">
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Agent</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Actions</span>
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {AGENTS.map(agent => (
+                    <TableRow key={agent.name}>
+                        <TableCell className="font-medium">{agent.name}</TableCell>
+                        <TableCell>
+                            <ToneBadge tone={agent.status === 'ready' ? 'ok' : 'neutral'}>{agent.status}</ToneBadge>
+                        </TableCell>
+                        <TableCell>
+                            <TableRowActions
+                                label={`${label} ${agent.name}`}
+                                primary={
+                                    primary &&
+                                    agent.status === 'draft' && (
+                                        <Button size="sm" variant="outline">
+                                            {primaryLabel}
+                                        </Button>
+                                    )
+                                }
+                            >
+                                {menu && (
+                                    <>
+                                        <TableRowActionLink href={`#chat-${agent.name}`}>
+                                            {icons && <ArrowUpRightIcon />}
+                                            {linkLabel}
+                                        </TableRowActionLink>
+                                        <TableRowAction onClick={() => {}}>
+                                            {icons && <CopyIcon />}
+                                            {duplicateLabel}
+                                        </TableRowAction>
+                                        {separator && <TableRowActionsSeparator />}
+                                        <TableRowAction destructive={destructive} onClick={() => {}}>
+                                            {icons && <Trash2Icon />}
+                                            {deleteLabel}
+                                        </TableRowAction>
+                                    </>
+                                )}
+                            </TableRowActions>
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
         </Table>
     )
 });
