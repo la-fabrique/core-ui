@@ -1,16 +1,54 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
+import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
-import { Alert } from './primitives/alert.tsx';
+import { Alert, AlertDescription, AlertTitle } from './primitives/alert.tsx';
 
-/** Error announced to screen readers. */
-export function ErrorAlert({ className, ...props }: ComponentProps<'div'>) {
-    return <Alert variant="destructive" className={cn('[&_ul]:list-disc [&_ul]:pl-4', className)} {...props} />;
+type Tone = 'default' | 'success' | 'warning' | 'info' | 'destructive';
+
+const TONE_ICONS: Record<Tone, ReactNode> = {
+    default: <InfoIcon />,
+    success: <CircleCheckIcon />,
+    warning: <TriangleAlertIcon />,
+    info: <InfoIcon />,
+    destructive: <CircleAlertIcon />
+};
+
+type FeedbackAlertProps = Omit<ComponentProps<'div'>, 'title'> & {
+    title?: ReactNode;
+    description?: ReactNode;
+    /** Replaces the tone's icon; `null` for none. */
+    icon?: ReactNode;
+    /** A way out placed at the end, typically a retry `Button` or a link. */
+    action?: ReactNode;
+};
+
+function FeedbackAlert({ tone, title, description, icon, action, children, ...props }: FeedbackAlertProps & { tone: Tone }) {
+    // The default icon only comes with the props form: children written before it may carry their own icon.
+    const shownIcon = icon === undefined ? (title || description ? TONE_ICONS[tone] : null) : icon;
+    return (
+        <Alert variant={tone} {...props}>
+            {shownIcon}
+            {title ? <AlertTitle>{title}</AlertTitle> : null}
+            {description ? <AlertDescription>{description}</AlertDescription> : null}
+            {children}
+            {action ? (
+                <div data-slot="alert-footer" className="mt-2 flex flex-wrap items-center justify-end gap-2 group-has-[>svg]/alert:col-start-2">
+                    {action}
+                </div>
+            ) : null}
+        </Alert>
+    );
+}
+
+/** Error announced to screen readers, optionally with a way out (`action`). */
+export function ErrorAlert({ className, ...props }: FeedbackAlertProps) {
+    return <FeedbackAlert tone="destructive" className={cn('[&_ul]:list-disc [&_ul]:pl-4', className)} {...props} />;
 }
 
 /** Non-urgent message: only errors get role="alert". */
-export function Notice({ tone = 'default', ...props }: { tone?: 'default' | 'success' | 'warning' | 'info' } & ComponentProps<'div'>) {
-    return <Alert variant={tone} role="note" {...props} />;
+export function Notice({ tone = 'default', ...props }: { tone?: Exclude<Tone, 'destructive'> } & FeedbackAlertProps) {
+    return <FeedbackAlert tone={tone} role="note" {...props} />;
 }
 
 export function Loading({ children }: { children: ReactNode }) {
