@@ -15,7 +15,8 @@ import {
 } from './primitives/dropdown-menu.tsx';
 import { Input } from './primitives/input.tsx';
 import { NativeSelect, NativeSelectOption } from './primitives/native-select.tsx';
-import { TableCell, TableHead, TableRow } from './primitives/table.tsx';
+import { Skeleton } from './primitives/skeleton.tsx';
+import { TableBody, TableCell, TableHead, TableRow } from './primitives/table.tsx';
 import { pageCountOf, type SortDirection } from './table/table-state.ts';
 
 type SortableTableHeadProps = Omit<ComponentProps<'th'>, 'align'> & {
@@ -292,5 +293,36 @@ export function TableEmpty({ colSpan, ...props }: TableEmptyProps) {
                 <EmptyState size="sm" {...props} />
             </TableCell>
         </TableRow>
+    );
+}
+
+// Varied by position rather than at random, so the render stays pure and the rows read as text.
+const SKELETON_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/12'];
+
+type TableSkeletonProps = Omit<ComponentProps<'tbody'>, 'children'> & {
+    /** Number of placeholder rows. */
+    rows?: number;
+    /** Number of columns of the table, one skeleton per cell. */
+    columns: number;
+    /** Text read by screen readers while the rows load, such as "Loading members…". */
+    label: ReactNode;
+};
+
+/** Table body shown in place of `TableBody` while the rows load, under the real header so the table does not jump. */
+export function TableSkeleton({ rows = 5, columns, label, className, ...props }: TableSkeletonProps) {
+    return (
+        <TableBody data-slot="table-skeleton" aria-busy className={className} {...props}>
+            {Array.from({ length: rows }, (_, row) => (
+                <TableRow key={row} className="hover:bg-transparent">
+                    {Array.from({ length: columns }, (_, column) => (
+                        <TableCell key={column}>
+                            {row === 0 && column === 0 && <span className="sr-only">{label}</span>}
+                            {/* With its margins, the skeleton fills the line box of the `text-sm` cells. */}
+                            <Skeleton aria-hidden className={cn('my-0.5 h-4', SKELETON_WIDTHS[(row + column) % SKELETON_WIDTHS.length])} />
+                        </TableCell>
+                    ))}
+                </TableRow>
+            ))}
+        </TableBody>
     );
 }

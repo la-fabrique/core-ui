@@ -4,7 +4,7 @@ import { SectionHeading } from 'core-ui/SectionHeading';
 import { StatTile } from 'core-ui/StatTile';
 import { Surface } from 'core-ui/Surface';
 import { Button } from 'core-ui/primitives/button';
-import { UsersIcon } from 'lucide-react';
+import { BotIcon, InboxIcon, UsersIcon } from 'lucide-react';
 import preview from '../.storybook/preview.tsx';
 
 const meta = preview.meta({
@@ -72,13 +72,59 @@ export const Section = meta.type<{ args: SectionHeadingArgs }>().story({
     )
 });
 
-export const Tiles = meta.story({
+const TILE_ICONS = { none: null, users: <UsersIcon />, bot: <BotIcon />, inbox: <InboxIcon /> };
+
+type TileArgs = {
+    label: string;
+    value: string;
+    detail: string;
+    icon: keyof typeof TILE_ICONS;
+    link: boolean;
+    loading: boolean;
+    loadingLabel: string;
+};
+
+export const Tiles = meta.type<{ args: TileArgs }>().story({
     name: 'StatTile',
+    args: {
+        label: 'Employees',
+        value: '128',
+        detail: '+4 this month',
+        icon: 'users',
+        link: false,
+        loading: false,
+        loadingLabel: 'Loading employees…'
+    },
+    argTypes: {
+        label: { control: 'text' },
+        value: { control: 'text' },
+        detail: { control: 'text' },
+        icon: { control: 'select', options: Object.keys(TILE_ICONS) },
+        link: { control: 'boolean' },
+        loading: { control: 'boolean' },
+        loadingLabel: { control: 'text', if: { arg: 'loading' } }
+    },
+    render: ({ label, value, detail, icon, link, loading, loadingLabel }) => (
+        <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
+            <StatTile
+                label={label}
+                value={value}
+                detail={detail || undefined}
+                icon={TILE_ICONS[icon]}
+                loading={loading ? loadingLabel : undefined}
+                render={link ? <a href="#tile" /> : undefined}
+            />
+        </div>
+    )
+});
+
+export const TilesLoading = meta.story({
+    name: 'StatTile loading',
     render: () => (
         <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
             <StatTile label="Employees" value="128" detail="+4 this month" icon={<UsersIcon />} />
-            <StatTile label="Open requests" value="7" />
-            <StatTile label="Linked tile" value="12" render={<a href="#tile" />} />
+            <StatTile label="Agents" value="" icon={<BotIcon />} loading="Loading agents…" />
+            <StatTile label="Linked tile" value="" render={<a href="#tile" />} loading="Loading requests…" />
         </div>
     )
 });
