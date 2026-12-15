@@ -55,6 +55,10 @@
     --color-warning-soft: var(--warning-soft);
     --color-danger-soft: var(--danger-soft);
     --color-info-soft: var(--info-soft);
+    --color-code-keyword: var(--code-keyword);
+    --color-code-string: var(--code-string);
+    --color-code-property: var(--code-property);
+    --color-code-number: var(--code-number);
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -97,6 +101,11 @@
     --warning-soft: #fcefd6;
     --danger-soft: #fde4e4;
     --info-soft: #e0f3f2;
+    /* Syntax colors of CodeBlock, all above 4.5:1 on --card. */
+    --code-keyword: #6f42c1;
+    --code-string: #0a6e5c;
+    --code-property: #0550ae;
+    --code-number: #953800;
     --border: #e1e6e9;
     --input: #c5ced5;
     --ring: #3c9b96;
@@ -134,6 +143,10 @@
         --warning-soft: #453619;
         --danger-soft: #4a2323;
         --info-soft: #1f4a4c;
+        --code-keyword: #c4a7ff;
+        --code-string: #89e8e3;
+        --code-property: #8cc4ff;
+        --code-number: #f5c36e;
         --border: #34475a;
         --input: #475c70;
         --ring: #6fcec9;
