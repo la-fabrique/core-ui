@@ -93,7 +93,7 @@ Other `AppShell` props, all optional:
 - `content`: `flow` (default), the whole page scrolls with the window; `scroll`, the content area fills the height under the header and scrolls on its own while the header and sidebar stay put, with no height to compute in your app.
 - `contentClassName`: classes for the content area, for screens that manage their own padding or height.
 
-Wrap each screen in a `PageBody` (`core-ui/PageBody`) for the shell's vertical spacing between the heading and the sections; it also fills the remaining height, so a screen can give one region `flex-1` (a chat, a split view).
+Wrap each screen in a `PageBody` (`core-ui/PageBody`) for the shell's vertical spacing between the heading and the sections; it fills at least the height under the header. With `content="scroll"`, for a screen that fits the height and scrolls inside one region (a chat), pass `className="min-h-0"` and give that region `min-h-0 flex-1 overflow-y-auto`.
 
 A `nav` or `otherApps` item without `link` is shown disabled (screen not available yet).
 
@@ -131,7 +131,7 @@ On the authorization server, register for your client:
 | `core-ui/table` | `useTableState` (sort, search, filters, page, page size; controlled or not), `viewRows` to filter, sort and paginate in the browser, `includesChoice`, `matchesText`, `activeFilterCount`, `pageCountOf` |
 | `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary) |
 | `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts`; `content="scroll"` for a content area that scrolls on its own under a fixed header |
-| `core-ui/PageBody` | Root of a screen: stacks its heading and sections with the shell's spacing and fills the remaining height |
+| `core-ui/PageBody` | Root of a screen: stacks its heading and sections with the shell's spacing and fills at least the height under the header |
 | `core-ui/PageHeading` | Page title with lead text and actions |
 | `core-ui/SectionHeading` | Section title with lead text and actions, the section-level twin of `PageHeading`: `level` (`h2` by default, `h3`, `h4`, same look at every level), `id` set on the heading for `aria-labelledby` |
 | `core-ui/Surface` | Content panel, with an optional accent; `title` and `lead` render a `SectionHeading` that labels the section through `aria-labelledby` |
