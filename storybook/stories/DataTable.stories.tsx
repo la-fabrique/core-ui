@@ -194,9 +194,25 @@ export const Server = meta.story({
     render: () => <ServerSide />
 });
 
-export const NoRows = meta.story({
+type NoRowsArgs = { title: string; description: string; icon: boolean; action: boolean; actionLabel: string };
+
+export const NoRows = meta.type<{ args: NoRowsArgs }>().story({
     name: 'No row',
-    render: () => (
+    args: {
+        title: 'No member yet',
+        description: 'Invite the first members of the team: they show up here once they accept.',
+        icon: true,
+        action: true,
+        actionLabel: 'Invite a member'
+    },
+    argTypes: {
+        title: { control: 'text' },
+        description: { control: 'text' },
+        icon: { control: 'boolean' },
+        action: { control: 'boolean' },
+        actionLabel: { control: 'text', if: { arg: 'action' } }
+    },
+    render: ({ title, description, icon, action, actionLabel }) => (
         <Table className="max-w-3xl">
             <TableHeader>
                 <TableRow>
@@ -209,14 +225,16 @@ export const NoRows = meta.story({
             <TableBody>
                 <TableEmpty
                     colSpan={4}
-                    icon={<UsersIcon />}
-                    title="No member yet"
-                    description="Invite the first members of the team: they show up here once they accept."
+                    icon={icon ? <UsersIcon /> : null}
+                    title={title}
+                    description={description}
                     action={
-                        <Button size="sm">
-                            <PlusIcon />
-                            Invite a member
-                        </Button>
+                        action ? (
+                            <Button size="sm">
+                                <PlusIcon />
+                                {actionLabel}
+                            </Button>
+                        ) : null
                     }
                 />
             </TableBody>
