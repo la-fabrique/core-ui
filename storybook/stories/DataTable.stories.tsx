@@ -3,7 +3,7 @@ import { Button } from 'core-ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'core-ui/primitives/table';
 import { activeFilterCount, includesChoice, matchesText, type TableState, type TableView, useTableState, viewRows } from 'core-ui/table';
 import { type Tone, ToneBadge } from 'core-ui/ToneBadge';
-import { PlusIcon, SearchXIcon, UsersIcon } from 'lucide-react';
+import { BotIcon, InboxIcon, PlusIcon, SearchXIcon, UsersIcon } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import preview from '../.storybook/preview.tsx';
 
@@ -194,21 +194,24 @@ export const Server = meta.story({
     render: () => <ServerSide />
 });
 
-type NoRowsArgs = { title: string; description: string; icon: boolean; action: boolean; actionLabel: string };
+// Any node fits `icon`: the story offers a few lucide icons to compare.
+const ICONS = { none: null, users: <UsersIcon />, bot: <BotIcon />, inbox: <InboxIcon />, searchX: <SearchXIcon /> };
+
+type NoRowsArgs = { title: string; description: string; icon: keyof typeof ICONS; action: boolean; actionLabel: string };
 
 export const NoRows = meta.type<{ args: NoRowsArgs }>().story({
     name: 'No row',
     args: {
         title: 'No member yet',
         description: 'Invite the first members of the team: they show up here once they accept.',
-        icon: true,
+        icon: 'users',
         action: true,
         actionLabel: 'Invite a member'
     },
     argTypes: {
         title: { control: 'text' },
         description: { control: 'text' },
-        icon: { control: 'boolean' },
+        icon: { control: 'select', options: Object.keys(ICONS) },
         action: { control: 'boolean' },
         actionLabel: { control: 'text', if: { arg: 'action' } }
     },
@@ -225,7 +228,7 @@ export const NoRows = meta.type<{ args: NoRowsArgs }>().story({
             <TableBody>
                 <TableEmpty
                     colSpan={4}
-                    icon={icon ? <UsersIcon /> : null}
+                    icon={ICONS[icon]}
                     title={title}
                     description={description}
                     action={
