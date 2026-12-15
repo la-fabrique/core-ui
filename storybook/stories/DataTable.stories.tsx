@@ -1,9 +1,9 @@
-import { SortableTableHead, TableFilter, TablePagination, TableSearch, TableToolbar, TableToolbarActions } from 'core-ui/DataTable';
+import { SortableTableHead, TableEmpty, TableFilter, TablePagination, TableSearch, TableToolbar, TableToolbarActions } from 'core-ui/DataTable';
 import { Button } from 'core-ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'core-ui/primitives/table';
 import { activeFilterCount, includesChoice, matchesText, type TableState, type TableView, useTableState, viewRows } from 'core-ui/table';
 import { type Tone, ToneBadge } from 'core-ui/ToneBadge';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, SearchXIcon, UsersIcon } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import preview from '../.storybook/preview.tsx';
 
@@ -107,11 +107,19 @@ function MembersTable({
                 </TableHeader>
                 <TableBody>
                     {view.rows.length === 0 && !pending ? (
-                        <TableRow>
-                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                No member matches.
-                            </TableCell>
-                        </TableRow>
+                        <TableEmpty
+                            colSpan={4}
+                            icon={<SearchXIcon />}
+                            title="No member matches"
+                            description="Try another name or team, or clear the filters."
+                            action={
+                                activeFilterCount(state.filters) > 0 ? (
+                                    <Button variant="outline" size="sm" onClick={table.clearFilters}>
+                                        Clear filters
+                                    </Button>
+                                ) : null
+                            }
+                        />
                     ) : (
                         view.rows.map(member => (
                             <TableRow key={member.name}>
@@ -184,4 +192,34 @@ function ServerSide() {
 export const Server = meta.story({
     name: 'Server side',
     render: () => <ServerSide />
+});
+
+export const NoRows = meta.story({
+    name: 'No row',
+    render: () => (
+        <Table className="max-w-3xl">
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Team</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Commits</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableEmpty
+                    colSpan={4}
+                    icon={<UsersIcon />}
+                    title="No member yet"
+                    description="Invite the first members of the team: they show up here once they accept."
+                    action={
+                        <Button size="sm">
+                            <PlusIcon />
+                            Invite a member
+                        </Button>
+                    }
+                />
+            </TableBody>
+        </Table>
+    )
 });
