@@ -180,13 +180,15 @@ npm run storybook             # http://localhost:6006
 
 The theme follows the system setting: switch to dark mode in the browser (DevTools → Rendering → `prefers-color-scheme`).
 
-Check the types before pushing:
+Check before pushing:
 
 ```bash
-npm run typecheck
+npm run typecheck             # library types
+npm test                      # non-visual logic (table, upload), with node:test
+cd storybook && npm run typecheck && npm run build
 ```
 
-`main` only changes through a pull request, which needs the CI typecheck to pass.
+`main` only changes through a pull request, which needs the CI checks (`typecheck`, `test`, `storybook`) to pass.
 
 ## Release
 
