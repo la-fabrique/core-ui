@@ -17,6 +17,7 @@
     "./auth": "./src/auth/oidc.ts",
     "./table": "./src/table/table-state.ts",
     "./upload": "./src/upload/file-upload.ts",
+    "./highlight": "./src/highlight/highlight.ts",
     "./primitives/*": "./src/primitives/*.tsx",
     "./*": "./src/*.tsx"
   },
