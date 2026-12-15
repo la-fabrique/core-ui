@@ -33,6 +33,7 @@ storybook/            component gallery: a separate project with its own package
 - Need a new component: copy it (`npx shadcn add <component>`, or copy-paste from the shadcn/ui docs), then adapt it. Copied code is ours.
 - Need a utility (date, debounce, formatting): a few lines written here, or a browser API (`Intl`, `URL`, `AbortController`, `structuredClone`), rather than a package.
 - `storybook/` is tooling, not the library: its own dependencies (Storybook, Vite) stay in `storybook/package.json`, exact versions. Stories use the CSF Next format (`preview.meta()`, `meta.story()`), with no default export; only the `.storybook/` config files need one.
+- Every component has a story whose props are Storybook controls (`args` + `argTypes`), so each one can be tried without editing code: `text` for labels, `boolean` for flags, `select` for variants and sizes, and a `select` over a few sample nodes for a `ReactNode` prop such as an icon or an action (with a "none" option when it is optional). Type story-only args with `meta.type<{ args: … }>()`. Fixed stories stay for compositions that controls can't express.
 - If a dependency is truly unavoidable: exact version (no `^`), actively maintained, no heavy transitive dependencies, justified in the commit.
 
 ## Components

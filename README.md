@@ -130,10 +130,10 @@ On the authorization server, register for your client:
 | `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts` |
 | `core-ui/PageHeading` | Page title with lead text and actions |
 | `core-ui/Surface` | Content panel, with an optional accent |
-| `core-ui/Feedback` | `ErrorAlert`, `Notice`, `Loading` |
+| `core-ui/Feedback` | `ErrorAlert`, `Notice`, `Loading`, `EmptyState` (`title`, optional `icon`, `description` and `action`; `size`: `default` for a page, `sm` for a table or a card) |
 | `core-ui/ToneBadge` | Status badge: `ok`, `warn`, `neutral`, `danger` |
 | `core-ui/BadgeList` | Short labels on one line (`max`, 3 by default), the rest behind a `+N` button opening a panel with every badge; `variant`: `secondary` (default), `outline`, `default`, `success`, `warning`, `destructive`; `empty` text when there are none; `label` and `moreLabel` name the list and the button; fits a `DataTable` cell |
-| `core-ui/DataTable` | Table toolbar and header: `SortableTableHead`, `TableToolbar`, `TableToolbarActions`, `TableSearch` (clear button, optional typing delay), `TableFilter` (multiple choice), `TablePagination`; for rows sorted and filtered in the browser or by the API |
+| `core-ui/DataTable` | Table toolbar and header: `SortableTableHead`, `TableToolbar`, `TableToolbarActions`, `TableSearch` (clear button, optional typing delay), `TableFilter` (multiple choice), `TablePagination`, `TableEmpty` (an `EmptyState` row spanning `colSpan` columns, for no row or no match); for rows sorted and filtered in the browser or by the API |
 | `core-ui/FileUpload` | `FileDropzone` (click, tap, keyboard or drag and drop; rejected files and folders reported with their reason; `stacked` or `inline`), `FileDropzoneIcon`, `FileDropzoneTitle`, `FileDropzoneDescription`, `FileUploadList`, `FileUploadItem` (preview, size, progress, message, actions), `FileChip` (compact tile from a name, type and size alone, for attachments: progress, actions, `render`), `FilePreview`, `FileProgress`; `FileUploadItem` and `FileChip` take a `sizeLabel` to word the size their own way |
 | `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render` |
 | `core-ui/primitives/*` | `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip` |

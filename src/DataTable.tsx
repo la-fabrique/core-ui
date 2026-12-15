@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { EmptyState } from './Feedback.tsx';
 import { Badge } from './primitives/badge.tsx';
 import { Button } from './primitives/button.tsx';
 import {
@@ -14,7 +15,7 @@ import {
 } from './primitives/dropdown-menu.tsx';
 import { Input } from './primitives/input.tsx';
 import { NativeSelect, NativeSelectOption } from './primitives/native-select.tsx';
-import { TableHead } from './primitives/table.tsx';
+import { TableCell, TableHead, TableRow } from './primitives/table.tsx';
 import { pageCountOf, type SortDirection } from './table/table-state.ts';
 
 type SortableTableHeadProps = Omit<ComponentProps<'th'>, 'align'> & {
@@ -275,5 +276,21 @@ export function TablePagination({
                 </div>
             </div>
         </nav>
+    );
+}
+
+type TableEmptyProps = Omit<ComponentProps<typeof EmptyState>, 'size'> & {
+    /** Number of columns of the table, so the row spans all of them. */
+    colSpan: number;
+};
+
+/** Table body row shown instead of the rows when there are none, or when none matches the search and filters. */
+export function TableEmpty({ colSpan, ...props }: TableEmptyProps) {
+    return (
+        <TableRow data-slot="table-empty" className="hover:bg-transparent">
+            <TableCell colSpan={colSpan} className="whitespace-normal">
+                <EmptyState size="sm" {...props} />
+            </TableCell>
+        </TableRow>
     );
 }

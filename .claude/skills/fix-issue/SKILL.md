@@ -51,7 +51,7 @@ git switch -c <type>/<short-slug>
 
 Follow `CLAUDE.md` (library rules, components, styling, React 19, TypeScript). For this repository that usually means:
 
-- a component: `src/<Component>.tsx` (or `src/primitives/<name>.tsx` through `npx shadcn add`), plus a story in `storybook/` (CSF Next) covering its states
+- a component: `src/<Component>.tsx` (or `src/primitives/<name>.tsx` through `npx shadcn add`), plus a story in `storybook/` (CSF Next) covering its states, with a control for each prop (see `CLAUDE.md`)
 - a non-visual capability: `src/<capability>/`, exported in `package.json`, with unit tests in `test/*.test.ts`
 - a bug: a test that fails before the fix when the code is testable
 - `README.md` updated if it lists components or capabilities
