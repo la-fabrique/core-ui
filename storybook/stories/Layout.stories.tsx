@@ -1,3 +1,4 @@
+import { PageBody } from 'core-ui/PageBody';
 import { PageHeading } from 'core-ui/PageHeading';
 import { SectionHeading } from 'core-ui/SectionHeading';
 import { StatTile } from 'core-ui/StatTile';
@@ -17,6 +18,19 @@ export const Heading = meta.story({
         <PageHeading title="Employees" lead="Everyone with access to the platform.">
             <Button>Invite</Button>
         </PageHeading>
+    )
+});
+
+export const Body = meta.story({
+    name: 'PageBody',
+    render: () => (
+        <PageBody>
+            <PageHeading title="Employees" lead="Everyone with access to the platform.">
+                <Button>Invite</Button>
+            </PageHeading>
+            <Surface title="Pending invitations" lead="Sent in the last 30 days." />
+            <Surface title="Members" lead="People who signed in at least once." />
+        </PageBody>
     )
 });
 

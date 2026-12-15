@@ -172,15 +172,22 @@ export function AppShell(props: {
     headerEnd?: ReactNode;
     user: ShellUser;
     onLogout: () => void;
+    /**
+     * `flow` (default): the whole page scrolls with the window.
+     * `scroll`: the content fills the height under the header and scrolls on its own; header and sidebar stay put.
+     */
+    content?: 'flow' | 'scroll';
     /** For screens that manage their own padding or height. */
     contentClassName?: string;
     texts: ShellTexts;
     children: ReactNode;
 }) {
-    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, headerEnd, user, onLogout, contentClassName, texts, children } = props;
+    const { title, subtitle, logo, home, nav, otherApps, sidebar, crumbs, headerEnd, user, onLogout, content = 'flow', contentClassName, texts, children } = props;
+    const scroll = content === 'scroll';
     return (
         <TooltipProvider>
-            <SidebarProvider>
+            {/* A fixed-height shell lets the content area take what the header leaves, whatever the header or margins measure. */}
+            <SidebarProvider className={cn(scroll && 'h-svh')}>
                 <Sidebar variant="inset" collapsible="icon" sheetTitle={texts.menuTitle} sheetDescription={texts.menuDescription}>
                     <SidebarHeader>
                         <SidebarMenu>
@@ -207,14 +214,19 @@ export function AppShell(props: {
                     </SidebarFooter>
                     <SidebarRail label={texts.toggleMenu} />
                 </Sidebar>
-                <SidebarInset className="min-w-0">
+                <SidebarInset className={cn('min-w-0', scroll && 'min-h-0 overflow-hidden')}>
                     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4 md:rounded-t-xl lg:px-6">
                         <SidebarTrigger className="-ml-1" label={texts.toggleMenu} />
                         <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-auto" />
                         <ShellBreadcrumb crumbs={crumbs} label={texts.breadcrumb} />
                         {headerEnd && <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div>}
                     </header>
-                    <div className={cn('flex flex-1 flex-col gap-4 p-4 lg:p-6', contentClassName)}>{children}</div>
+                    <div
+                        data-slot="app-shell-content"
+                        className={cn('flex flex-1 flex-col gap-4 p-4 lg:p-6', scroll && 'min-h-0 overflow-y-auto', contentClassName)}
+                    >
+                        {children}
+                    </div>
                 </SidebarInset>
             </SidebarProvider>
         </TooltipProvider>
