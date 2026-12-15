@@ -30,7 +30,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 
 - 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
 - 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 21 primitives built on Base UI.
-- 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`; `closeLabel` on `DialogContent` and `DialogFooter` from `core-ui/primitives/dialog`, and on `SheetContent` from `core-ui/primitives/sheet`; `sheetTitle`/`sheetDescription` on the `Sidebar` primitive from `core-ui/primitives/sidebar`, which `AppShell` fills from `texts.menuTitle` and `texts.menuDescription`).
+- 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`; `confirmLabel` and `cancelLabel` on `ConfirmDialog`; `closeLabel` on `DialogContent` and `DialogFooter` from `core-ui/primitives/dialog`, and on `SheetContent` from `core-ui/primitives/sheet`; `sheetTitle`/`sheetDescription` on the `Sidebar` primitive from `core-ui/primitives/sidebar`, which `AppShell` fills from `texts.menuTitle` and `texts.menuDescription`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
 - ⚡ **Zero build step** — exports point to TypeScript sources: your bundler compiles and tree-shakes only what you import.
 - 📦 **No registry** — install straight from a GitHub tag.
@@ -131,12 +131,13 @@ On the authorization server, register for your client:
 | `core-ui/PageHeading` | Page title with lead text and actions |
 | `core-ui/Surface` | Content panel, with an optional accent |
 | `core-ui/Feedback` | `ErrorAlert`, `Notice` (children, or `title` and `description` with a default icon per tone, overridable by `icon` or `icon={null}`, and an optional `action`), `Loading`, `EmptyState` (`title`, optional `icon`, `description` and `action`; `size`: `default` for a page, `sm` for a table or a card) |
+| `core-ui/ConfirmDialog` | Confirmation before an irreversible action, with `role="alertdialog"`: `open`, `title`, `description`, `confirmLabel`, `cancelLabel`, `tone` (`default` or `destructive`), `pending` (disables both buttons and Escape while the action runs), `onConfirm`, `onCancel` (cancel button or Escape); focus starts on cancel |
 | `core-ui/ToneBadge` | Status badge: `ok`, `warn`, `neutral`, `danger` |
 | `core-ui/BadgeList` | Short labels on one line (`max`, 3 by default), the rest behind a `+N` button opening a panel with every badge; `variant`: `secondary` (default), `outline`, `default`, `success`, `warning`, `destructive`; `empty` text when there are none; `label` and `moreLabel` name the list and the button; fits a `DataTable` cell |
 | `core-ui/DataTable` | Table toolbar and header: `SortableTableHead`, `TableToolbar`, `TableToolbarActions`, `TableSearch` (clear button, optional typing delay), `TableFilter` (multiple choice), `TablePagination`, `TableEmpty` (an `EmptyState` row spanning `colSpan` columns, for no row or no match); for rows sorted and filtered in the browser or by the API |
 | `core-ui/FileUpload` | `FileDropzone` (click, tap, keyboard or drag and drop; rejected files and folders reported with their reason; `stacked` or `inline`), `FileDropzoneIcon`, `FileDropzoneTitle`, `FileDropzoneDescription`, `FileUploadList`, `FileUploadItem` (preview, size, progress, message, actions), `FileChip` (compact tile from a name, type and size alone, for attachments: progress, actions, `render`), `FilePreview`, `FileProgress`; `FileUploadItem` and `FileChip` take a `sizeLabel` to word the size their own way |
 | `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render` |
-| `core-ui/primitives/*` | `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip` |
+| `core-ui/primitives/*` | `alert`, `alert-dialog`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip` |
 
 ## Vite setup
 
