@@ -238,12 +238,14 @@ type FileUploadItemProps = Omit<ComponentProps<'li'>, 'children'> & {
     description?: ReactNode;
     /** Buttons for the file (cancel, retry, remove), each with an accessible name. */
     actions?: ReactNode;
+    /** Replaces the formatted size, for an app that words it its own way (binary units, for instance). */
+    sizeLabel?: ReactNode;
     /** Language of the file size; the browser's by default. */
     locale?: Intl.LocalesArgument;
 };
 
 /** A file in a `FileUploadList`: preview, name, size, upload progress, message and actions. */
-export function FileUploadItem({ file, status, progress, description, actions, locale, className, ...props }: FileUploadItemProps) {
+export function FileUploadItem({ file, status, progress, description, actions, sizeLabel, locale, className, ...props }: FileUploadItemProps) {
     const nameId = useId();
     return (
         <li data-slot="file-upload-item" data-status={status} className={cn(fileUploadItemVariants({ status }), className)} {...props}>
@@ -256,7 +258,7 @@ export function FileUploadItem({ file, status, progress, description, actions, l
                     {status === 'done' && <CircleCheckIcon aria-hidden className="size-4 shrink-0 text-success" />}
                     {status === 'error' && <CircleAlertIcon aria-hidden className="size-4 shrink-0 text-destructive" />}
                     <span data-slot="file-upload-item-size" className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {formatFileSize(file.size, locale)}
+                        {sizeLabel ?? formatFileSize(file.size, locale)}
                     </span>
                 </div>
                 {status === 'uploading' && <FileProgress value={progress} aria-labelledby={nameId} />}
@@ -294,14 +296,17 @@ type FileChipProps = Omit<useRender.ComponentProps<'div'>, 'children'> & {
     preview?: ReactNode;
     /** Buttons for the file (remove, open, retry), each with an accessible name. */
     actions?: ReactNode;
+    /** Replaces the formatted size, for an app that words it its own way (binary units, for instance). */
+    sizeLabel?: ReactNode;
     /** Language of the file size; the browser's by default. */
     locale?: Intl.LocalesArgument;
 };
 
 /** A file as a compact tile, known by its name, type and size alone: an attachment being written or already sent. `render={<li />}` in a list. */
-export function FileChip({ name, type = '', size, status, progress, preview, actions, locale, className, render, ...props }: FileChipProps) {
+export function FileChip({ name, type = '', size, status, progress, preview, actions, sizeLabel, locale, className, render, ...props }: FileChipProps) {
     const nameId = useId();
     const Icon = iconOf(type);
+    const sizeText = sizeLabel ?? (size === undefined ? null : formatFileSize(size, locale));
     return useRender({
         defaultTagName: 'div',
         render,
@@ -319,9 +324,9 @@ export function FileChip({ name, type = '', size, status, progress, preview, act
                             <span id={nameId} data-slot="file-chip-name" className="truncate font-medium" title={name}>
                                 {name}
                             </span>
-                            {size !== undefined && (
+                            {sizeText != null && (
                                 <span data-slot="file-chip-size" className="text-xs text-muted-foreground tabular-nums">
-                                    {formatFileSize(size, locale)}
+                                    {sizeText}
                                 </span>
                             )}
                         </span>

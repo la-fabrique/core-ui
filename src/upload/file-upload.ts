@@ -83,16 +83,21 @@ export function validateFiles(files: Iterable<File>, { accept, maxSize, maxFiles
 
 const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 
-/** File size in the reader's language, in decimal units like the operating systems show them: `1.5 MB`, `1,5 Mo`. */
-export function formatFileSize(bytes: number, locale?: Intl.LocalesArgument) {
-    const exponent = bytes > 0 ? Math.min(Math.floor(Math.log10(bytes) / 3), SIZE_UNITS.length - 1) : 0;
+/**
+ * File size in the reader's language: `1.5 MB`, `1,5 Mo`. Decimal units by default, like the operating systems show them;
+ * `base: 1024` for an app that states its limits in binary units (`20 * 1024 * 1024` bytes shown as `20 MB`).
+ */
+export function formatFileSize(bytes: number, locale?: Intl.LocalesArgument, { base = 1000 }: { base?: 1000 | 1024 } = {}) {
+    // log10 and log2 are exact on powers of 10 and 2, where a ratio of natural logs can fall just short of the integer.
+    const magnitude = base === 1024 ? Math.log2(bytes) / 10 : Math.log10(bytes) / 3;
+    const exponent = bytes > 0 ? Math.min(Math.floor(magnitude), SIZE_UNITS.length - 1) : 0;
     return new Intl.NumberFormat(locale, {
         style: 'unit',
         unit: SIZE_UNITS[exponent],
         // `short` spells bytes out in English (“999 byte”); `narrow` gives “999B”, “999 o”.
         unitDisplay: exponent === 0 ? 'narrow' : 'short',
         maximumFractionDigits: exponent === 0 ? 0 : 1
-    }).format(bytes / 1000 ** exponent);
+    }).format(bytes / base ** exponent);
 }
 
 export type UploadStatus = 'queued' | 'uploading' | 'done' | 'error' | 'canceled';
