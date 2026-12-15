@@ -1,7 +1,7 @@
 import { EmptyState, ErrorAlert, Loading, Notice } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
 import { Card, CardContent, CardHeader, CardTitle } from 'core-ui/primitives/card';
-import { BotIcon, PlusIcon, WrenchIcon } from 'lucide-react';
+import { BotIcon, PlusIcon, RefreshCwIcon, WifiOffIcon, WrenchIcon } from 'lucide-react';
 import preview from '../.storybook/preview.tsx';
 
 const meta = preview.meta({
@@ -19,6 +19,53 @@ export const Notices = meta.story({
             <ErrorAlert>The server did not answer.</ErrorAlert>
         </div>
     )
+});
+
+// `default` keeps the tone's icon; `none` passes `icon={null}`.
+const ALERT_ICONS = { default: undefined, none: null, 'wifi-off': <WifiOffIcon /> };
+const ALERT_ACTIONS = {
+    none: null,
+    retry: (
+        <Button variant="outline" size="sm">
+            <RefreshCwIcon />
+            Retry
+        </Button>
+    ),
+    link: (
+        <a href="#status" className="text-sm underline underline-offset-3">
+            See the status page
+        </a>
+    )
+};
+
+type AlertArgs = {
+    tone: 'error' | 'default' | 'success' | 'warning' | 'info';
+    title: string;
+    description: string;
+    icon: keyof typeof ALERT_ICONS;
+    action: keyof typeof ALERT_ACTIONS;
+};
+
+export const AlertProps = meta.type<{ args: AlertArgs }>().story({
+    name: 'ErrorAlert and Notice props',
+    args: {
+        tone: 'error',
+        title: 'The agents cannot be shown',
+        description: 'factory-api did not answer in time.',
+        icon: 'default',
+        action: 'retry'
+    },
+    argTypes: {
+        tone: { control: 'select', options: ['error', 'default', 'success', 'warning', 'info'] },
+        title: { control: 'text' },
+        description: { control: 'text' },
+        icon: { control: 'select', options: Object.keys(ALERT_ICONS) },
+        action: { control: 'select', options: Object.keys(ALERT_ACTIONS) }
+    },
+    render: ({ tone, title, description, icon, action }) => {
+        const props = { title, description, icon: ALERT_ICONS[icon], action: ALERT_ACTIONS[action] };
+        return <div className="max-w-lg">{tone === 'error' ? <ErrorAlert {...props} /> : <Notice tone={tone} {...props} />}</div>;
+    }
 });
 
 export const LoadingState = meta.story({
