@@ -1,4 +1,4 @@
-import { SortableTableHead, TableEmpty, TableFilter, TablePagination, TableSearch, TableToolbar, TableToolbarActions } from 'core-ui/DataTable';
+import { SortableTableHead, TableEmpty, TableFilter, TablePagination, TableSearch, TableSkeleton, TableToolbar, TableToolbarActions } from 'core-ui/DataTable';
 import { Button } from 'core-ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'core-ui/primitives/table';
 import { activeFilterCount, includesChoice, matchesText, type TableState, type TableView, useTableState, viewRows } from 'core-ui/table';
@@ -241,6 +241,30 @@ export const NoRows = meta.type<{ args: NoRowsArgs }>().story({
                     }
                 />
             </TableBody>
+        </Table>
+    )
+});
+
+type LoadingArgs = { rows: number; label: string };
+
+export const Loading = meta.type<{ args: LoadingArgs }>().story({
+    name: 'Loading',
+    args: { rows: 5, label: 'Loading members…' },
+    argTypes: {
+        rows: { control: { type: 'number', min: 1, max: 20 } },
+        label: { control: 'text' }
+    },
+    render: ({ rows, label }) => (
+        <Table className="max-w-3xl">
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Team</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Commits</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableSkeleton rows={rows} columns={4} label={label} />
         </Table>
     )
 });
