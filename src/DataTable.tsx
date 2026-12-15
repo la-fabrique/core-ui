@@ -1,6 +1,6 @@
 import { cn } from 'cn';
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon, EllipsisIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
+import { Children, type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { EmptyState } from './Feedback.tsx';
 import { Badge } from './primitives/badge.tsx';
 import { Button } from './primitives/button.tsx';
@@ -10,6 +10,7 @@ import {
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
+    DropdownMenuLinkItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from './primitives/dropdown-menu.tsx';
@@ -325,4 +326,59 @@ export function TableSkeleton({ rows = 5, columns, label, className, ...props }:
             ))}
         </TableBody>
     );
+}
+
+type TableRowActionsProps = ComponentProps<'div'> & {
+    /** Accessible name of the "⋯" menu button, with the row's name so each row's button differs ("Actions for hr-support"). */
+    label: string;
+    /** Main action of the row, shown as a button before the menu (the app's `Button size="sm"`). */
+    primary?: ReactNode;
+};
+
+/** Actions of a table row: an optional main button, the others in a "⋯" menu of `TableRowAction`, `TableRowActionLink` and `TableRowActionsSeparator`. */
+export function TableRowActions({ label, primary, children, className, ...props }: TableRowActionsProps) {
+    // A row may only have its main action: no menu button opening an empty menu.
+    const hasMenu = Children.toArray(children).length > 0;
+    return (
+        <div data-slot="table-row-actions" className={cn('flex items-center justify-end gap-1', className)} {...props}>
+            {primary}
+            {hasMenu && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        data-slot="table-row-actions-trigger"
+                        render={<Button variant="ghost" size="icon-sm" aria-label={label} className="text-muted-foreground aria-expanded:bg-muted" />}
+                    >
+                        <EllipsisIcon />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-auto min-w-40" align="end">
+                        {children}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+        </div>
+    );
+}
+
+type TableRowActionProps = Omit<ComponentProps<typeof DropdownMenuItem>, 'variant' | 'inset'> & {
+    /** Deletes or revokes: red, and best placed last after a `TableRowActionsSeparator`. */
+    destructive?: boolean;
+};
+
+/** Action of a row's menu run by `onClick`, with an optional leading icon in its children. */
+export function TableRowAction({ destructive, ...props }: TableRowActionProps) {
+    return <DropdownMenuItem data-slot="table-row-action" variant={destructive ? 'destructive' : 'default'} {...props} />;
+}
+
+type TableRowActionLinkProps = Omit<ComponentProps<typeof DropdownMenuLinkItem>, 'variant' | 'inset'> & {
+    destructive?: boolean;
+};
+
+/** Link of a row's menu: `href`, or the router's link through `render`. */
+export function TableRowActionLink({ destructive, ...props }: TableRowActionLinkProps) {
+    return <DropdownMenuLinkItem data-slot="table-row-action-link" variant={destructive ? 'destructive' : 'default'} {...props} />;
+}
+
+/** Line between groups of a row's menu, such as before a destructive action. */
+export function TableRowActionsSeparator(props: ComponentProps<typeof DropdownMenuSeparator>) {
+    return <DropdownMenuSeparator data-slot="table-row-actions-separator" {...props} />;
 }
