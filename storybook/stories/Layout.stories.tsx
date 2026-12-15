@@ -1,4 +1,5 @@
 import { PageHeading } from 'core-ui/PageHeading';
+import { SectionHeading } from 'core-ui/SectionHeading';
 import { StatTile } from 'core-ui/StatTile';
 import { Surface } from 'core-ui/Surface';
 import { Button } from 'core-ui/primitives/button';
@@ -19,6 +20,44 @@ export const Heading = meta.story({
     )
 });
 
+const SECTION_ACTIONS = {
+    none: null,
+    button: (
+        <Button variant="outline" size="sm">
+            See all
+        </Button>
+    ),
+    link: <a href="#section">See all</a>
+};
+
+type SectionHeadingArgs = {
+    title: string;
+    lead: string;
+    level: 'h2' | 'h3' | 'h4';
+    action: keyof typeof SECTION_ACTIONS;
+};
+
+export const Section = meta.type<{ args: SectionHeadingArgs }>().story({
+    name: 'SectionHeading',
+    args: {
+        title: "Your agents' journey",
+        lead: 'From the first description to the chat.',
+        level: 'h2',
+        action: 'button'
+    },
+    argTypes: {
+        title: { control: 'text' },
+        lead: { control: 'text' },
+        level: { control: 'select', options: ['h2', 'h3', 'h4'] },
+        action: { control: 'select', options: Object.keys(SECTION_ACTIONS) }
+    },
+    render: ({ title, lead, level, action }) => (
+        <SectionHeading className="max-w-2xl" title={title} lead={lead || undefined} level={level}>
+            {SECTION_ACTIONS[action]}
+        </SectionHeading>
+    )
+});
+
 export const Tiles = meta.story({
     name: 'StatTile',
     render: () => (
@@ -30,12 +69,41 @@ export const Tiles = meta.story({
     )
 });
 
-export const Surfaces = meta.story({
+type SurfaceArgs = {
+    title: string;
+    lead: string;
+    accent: boolean;
+};
+
+export const Surfaces = meta.type<{ args: SurfaceArgs }>().story({
     name: 'Surface',
+    args: {
+        title: 'Tools',
+        lead: 'What your agents can use.',
+        accent: false
+    },
+    argTypes: {
+        title: { control: 'text', description: 'Empty for a panel without a heading' },
+        lead: { control: 'text' },
+        accent: { control: 'boolean' }
+    },
+    render: ({ title, lead, accent }) => (
+        <Surface className="max-w-lg" title={title || undefined} lead={lead || undefined} accent={accent}>
+            A content panel.
+        </Surface>
+    )
+});
+
+export const SurfaceWithActions = meta.story({
+    name: 'Surface with actions',
     render: () => (
-        <div className="grid max-w-lg gap-3">
-            <Surface>A content panel.</Surface>
-            <Surface accent>A panel with an accent.</Surface>
-        </div>
+        <Surface className="max-w-lg" aria-labelledby="journey-title">
+            <SectionHeading id="journey-title" title="Your agents' journey" lead="From the first description to the chat.">
+                <Button variant="outline" size="sm">
+                    See all
+                </Button>
+            </SectionHeading>
+            A content panel.
+        </Surface>
     )
 });
