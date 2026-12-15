@@ -33,8 +33,8 @@ export function useTableState<K extends string = string, F extends TableFilters 
 }: TableStateOptions<K, F> = {}) {
     const [internal, setInternal] = useState<TableState<K, F>>(() => withDefaults(defaultValue));
     const state = value ?? internal;
-    // Updates read this rather than `state`, so two of them in one event chain, or one from a stale
-    // closure such as a debounce timer, build on each other instead of the last render.
+    // Updates read this rather than `state`, so one from a stale closure such as a debounce timer builds
+    // on the current state, and, uncontrolled, two of them in one event chain build on each other.
     const latest = useRef(state);
     useLayoutEffect(() => {
         latest.current = state;
@@ -42,8 +42,11 @@ export function useTableState<K extends string = string, F extends TableFilters 
 
     function update(change: (current: TableState<K, F>) => TableState<K, F>) {
         const next = change(latest.current);
-        latest.current = next;
-        if (value === undefined) setInternal(next);
+        // Controlled, the parent may refuse the change (a blocked navigation): only the value it gives back counts.
+        if (value === undefined) {
+            latest.current = next;
+            setInternal(next);
+        }
         onValueChange?.(next);
     }
 

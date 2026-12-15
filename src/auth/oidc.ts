@@ -86,7 +86,9 @@ const currentPage = () => window.location.pathname + window.location.search;
 export function accessTokenClaims(user: User): Record<string, unknown> {
     try {
         const payload = user.access_token.split('.')[1] ?? '';
-        return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>;
+        const bytes = Uint8Array.from(atob(payload.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+        // atob yields one character per byte: claims are UTF-8, so a name like "José" has to be decoded again.
+        return JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
     } catch {
         return {};
     }
