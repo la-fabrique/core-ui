@@ -12,7 +12,8 @@
 
 @source '.';
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* shadcn/ui convention: the `dark` class on <html> switches the theme (see ThemeProvider), not the system setting alone. */
+@custom-variant dark (&:is(.dark *));
 
 @theme {
     --color-primary-100: #56b5b0;
@@ -77,7 +78,7 @@
 }
 
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --radius: 0.5rem;
     --background: #f8fafa;
     --foreground: #2d3c4b;
@@ -119,46 +120,45 @@
     --sidebar-ring: #3c9b96;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: #1a242e;
-        --foreground: #eef2f5;
-        --card: #223040;
-        --card-foreground: #eef2f5;
-        --popover: #2d3c4b;
-        --popover-foreground: #eef2f5;
-        --primary: #6fcec9;
-        --primary-foreground: #0f1a20;
-        --primary-text: #89e8e3;
-        --secondary: #2d3c4b;
-        --secondary-foreground: #eef2f5;
-        --muted: #2d3c4b;
-        --muted-foreground: #a9b6c2;
-        --accent: #1f4a4c;
-        --accent-foreground: #a2fffc;
-        --destructive: #f58f86;
-        --success: #89e8e3;
-        --success-soft: #1f4a4c;
-        --warning: #f5c36e;
-        --warning-soft: #453619;
-        --danger-soft: #4a2323;
-        --info-soft: #1f4a4c;
-        --code-keyword: #c4a7ff;
-        --code-string: #89e8e3;
-        --code-property: #8cc4ff;
-        --code-number: #f5c36e;
-        --border: #34475a;
-        --input: #475c70;
-        --ring: #6fcec9;
-        --sidebar: #141c24;
-        --sidebar-foreground: #eef2f5;
-        --sidebar-primary: #6fcec9;
-        --sidebar-primary-foreground: #0f1a20;
-        --sidebar-accent: #1f4a4c;
-        --sidebar-accent-foreground: #a2fffc;
-        --sidebar-border: #2d3c4b;
-        --sidebar-ring: #6fcec9;
-    }
+.dark {
+    color-scheme: dark;
+    --background: #1a242e;
+    --foreground: #eef2f5;
+    --card: #223040;
+    --card-foreground: #eef2f5;
+    --popover: #2d3c4b;
+    --popover-foreground: #eef2f5;
+    --primary: #6fcec9;
+    --primary-foreground: #0f1a20;
+    --primary-text: #89e8e3;
+    --secondary: #2d3c4b;
+    --secondary-foreground: #eef2f5;
+    --muted: #2d3c4b;
+    --muted-foreground: #a9b6c2;
+    --accent: #1f4a4c;
+    --accent-foreground: #a2fffc;
+    --destructive: #f58f86;
+    --success: #89e8e3;
+    --success-soft: #1f4a4c;
+    --warning: #f5c36e;
+    --warning-soft: #453619;
+    --danger-soft: #4a2323;
+    --info-soft: #1f4a4c;
+    --code-keyword: #c4a7ff;
+    --code-string: #89e8e3;
+    --code-property: #8cc4ff;
+    --code-number: #f5c36e;
+    --border: #34475a;
+    --input: #475c70;
+    --ring: #6fcec9;
+    --sidebar: #141c24;
+    --sidebar-foreground: #eef2f5;
+    --sidebar-primary: #6fcec9;
+    --sidebar-primary-foreground: #0f1a20;
+    --sidebar-accent: #1f4a4c;
+    --sidebar-accent-foreground: #a2fffc;
+    --sidebar-border: #2d3c4b;
+    --sidebar-ring: #6fcec9;
 }
 
 @layer base {
