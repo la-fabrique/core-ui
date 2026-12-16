@@ -28,7 +28,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 
 ## Why core-ui
 
-- 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and automatic dark mode.
+- 🎨 **One look everywhere** — a single Tailwind CSS 4 theme with shadcn/ui variables, bundled fonts and a light / dark / system theme switch.
 - 🧱 **Ready-made building blocks** — an app shell with a collapsible sidebar, breadcrumbs and user menu, plus 24 primitives built on Base UI.
 - 🌍 **Any language** — the library ships no UI text: every label is a prop your app supplies in its own language (`texts` on `AppShell`; `confirmLabel` and `cancelLabel` on `ConfirmDialog`; `copyLabel` and `copiedLabel` on `CodeBlock`; `newTabLabel` on an external `TextLink`; `label` on `TableRowActions`; `label` and `closeLabel` on `Toaster`; `closeLabel` on `DialogContent` and `DialogFooter` from `core-ui/primitives/dialog`, and on `SheetContent` from `core-ui/primitives/sheet`; `sheetTitle`/`sheetDescription` on the `Sidebar` primitive from `core-ui/primitives/sidebar`, which `AppShell` fills from `texts.menuTitle` and `texts.menuDescription`).
 - 🔐 **Sign-in in three lines** — OpenID Connect with authorization code + PKCE, silent token renewal, step-up (`acr_values`, `max_age`).
@@ -49,6 +49,35 @@ Import the theme once, at the root of your app:
 
 ```ts
 import 'core-ui/theme.css';
+```
+
+Wrap the app in a `ThemeProvider` for the light, dark and system themes, as in shadcn/ui; a `ModeToggle` lets the user choose:
+
+```tsx
+import { ThemeProvider } from 'core-ui/ThemeProvider';
+import { ModeToggle } from 'core-ui/ModeToggle';
+
+createRoot(document.getElementById('root')!).render(
+    <ThemeProvider>
+        <App />
+    </ThemeProvider>
+);
+
+// In the header, for instance AppShell's headerEnd:
+<ModeToggle texts={{ toggle: 'Toggle theme', light: 'Light', dark: 'Dark', system: 'System' }} />
+```
+
+Without a `ThemeProvider`, the page stays in the light theme. To avoid a light flash before React starts on a dark choice, add the class from `index.html`:
+
+```html
+<script>
+    try {
+        const theme = localStorage.getItem('theme') ?? 'system';
+        if (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        }
+    } catch {}
+</script>
 ```
 
 Wrap your screens in the shell:
@@ -126,7 +155,7 @@ On the authorization server, register for your client:
 
 | Import | Contents |
 | --- | --- |
-| `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, dark mode, `shimmer` utility for pending text |
+| `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, light theme by default and dark theme under the `dark` class on `<html>`, `shimmer` utility for pending text |
 | `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims` |
 | `core-ui/table` | `useTableState` (sort, search, filters, page, page size; controlled or not), `viewRows` to filter, sort and paginate in the browser, `includesChoice`, `matchesText`, `activeFilterCount`, `pageCountOf` |
 | `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary) |
@@ -146,6 +175,8 @@ On the authorization server, register for your client:
 | `core-ui/CodeBlock` | Code or a file's content: `code`, `title` (file name), `showLineNumbers`, `wrap` (soft wrap instead of horizontal scroll), copy button named by `copyLabel` and `copiedLabel`; `language` colors the code with `core-ui/highlight`, loaded in its own chunk on first use, so an app without `language` never downloads it |
 | `core-ui/ScoreMeter` | A score or a share read at a glance (passed and failed examples): `value` and `max` read by screen readers with the app's `aria-valuetext`, `parts` (`{ value, tone }`, tones of `ToneBadge`) for the bar's breakdown, visible `label` and `valueLabel`; `size="sm"` fits a `DataTable` cell next to a `ToneBadge` |
 | `core-ui/TextLink` | A link in running text with the theme's single look and a visible focus ring; `render` for a router's link; `external` opens a new tab (`target="_blank"`, `rel="noreferrer"`) with a trailing icon and a hidden `newTabLabel` for screen readers, required; `arrow` for a link that leads on |
+| `core-ui/ThemeProvider` | `ThemeProvider` (`defaultTheme`: `system` by default; `storageKey`: `theme` by default) sets the `dark` class on `<html>` from the user's choice, kept in `localStorage`, and follows the system setting under `system`; `useTheme()` returns `theme`, `resolvedTheme` and `setTheme` |
+| `core-ui/ModeToggle` | Icon button (sun / moon) with a Light / Dark / System menu, inside a `ThemeProvider`; its texts through `texts` (`toggle`, `light`, `dark`, `system`) |
 | `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render`; `loading` (the text read by screen readers) shows skeletons at the same size, `aria-busy` |
 | `core-ui/primitives/*` | `alert`, `alert-dialog`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `meter`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `toast`, `tooltip` |
 
@@ -189,7 +220,7 @@ cd storybook && npm install
 npm run storybook             # http://localhost:6006
 ```
 
-The theme follows the system setting: switch to dark mode in the browser (DevTools → Rendering → `prefers-color-scheme`).
+Switch between the light and dark themes with the **Theme** button of the Storybook toolbar.
 
 Check before pushing:
 
