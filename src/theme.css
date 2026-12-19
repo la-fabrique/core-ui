@@ -60,6 +60,18 @@
     --color-code-string: var(--code-string);
     --color-code-property: var(--code-property);
     --color-code-number: var(--code-number);
+    --color-category-1: var(--category-1);
+    --color-category-1-soft: var(--category-1-soft);
+    --color-category-2: var(--category-2);
+    --color-category-2-soft: var(--category-2-soft);
+    --color-category-3: var(--category-3);
+    --color-category-3-soft: var(--category-3-soft);
+    --color-category-4: var(--category-4);
+    --color-category-4-soft: var(--category-4-soft);
+    --color-category-5: var(--category-5);
+    --color-category-5-soft: var(--category-5-soft);
+    --color-category-6: var(--category-6);
+    --color-category-6-soft: var(--category-6-soft);
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -107,6 +119,20 @@
     --code-string: #0a6e5c;
     --code-property: #0550ae;
     --code-number: #953800;
+    /* Categorical palette: tells entities of one kind apart and carries no meaning, so hues stay away from the statuses and apart from each other.
+       Each text is above 4.5:1 on its soft surface, on --background and on --card. */
+    --category-1: #4248bd;
+    --category-1-soft: #d5ddff;
+    --category-2: #01613f;
+    --category-2-soft: #c1efd5;
+    --category-3: #990e61;
+    --category-3-soft: #f6c6da;
+    --category-4: #4f5403;
+    --category-4-soft: #dee4b2;
+    --category-5: #01517a;
+    --category-5-soft: #addcff;
+    --category-6: #712698;
+    --category-6-soft: #e8c7ff;
     --border: #e1e6e9;
     --input: #c5ced5;
     --ring: #3c9b96;
@@ -148,6 +174,18 @@
     --code-string: #89e8e3;
     --code-property: #8cc4ff;
     --code-number: #f5c36e;
+    --category-1: #b4c1fe;
+    --category-1-soft: #3a426d;
+    --category-2: #76e5ae;
+    --category-2-soft: #045536;
+    --category-3: #fea6cd;
+    --category-3-soft: #6d2b4c;
+    --category-4: #cad46b;
+    --category-4-soft: #464a01;
+    --category-5: #b0ddff;
+    --category-5-soft: #03496f;
+    --category-6: #e4bdff;
+    --category-6-soft: #513264;
     --border: #34475a;
     --input: #475c70;
     --ring: #6fcec9;
