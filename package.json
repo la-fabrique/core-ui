@@ -18,6 +18,7 @@
     "./table": "./src/table/table-state.ts",
     "./upload": "./src/upload/file-upload.ts",
     "./highlight": "./src/highlight/highlight.ts",
+    "./category": "./src/category/category.ts",
     "./primitives/*": "./src/primitives/*.tsx",
     "./*": "./src/*.tsx"
   },

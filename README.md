@@ -155,11 +155,12 @@ On the authorization server, register for your client:
 
 | Import | Contents |
 | --- | --- |
-| `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, light theme by default and dark theme under the `dark` class on `<html>`, `shimmer` utility for pending text |
+| `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, light theme by default and dark theme under the `dark` class on `<html>`, `shimmer` utility for pending text, categorical palette of 6 colors with no meaning attached to tell entities apart (`text-category-1` … `text-category-6`, `bg-category-1-soft` … `bg-category-6-soft`) |
 | `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims` |
 | `core-ui/table` | `useTableState` (sort, search, filters, page, page size; controlled or not), `viewRows` to filter, sort and paginate in the browser, `includesChoice`, `matchesText`, `activeFilterCount`, `pageCountOf` |
 | `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary) |
 | `core-ui/highlight` | `highlight(code, { lang })`: lines of typed tokens (`keyword`, `string`, `property`…) to color, with no HTML string; `lang(name)` resolves an alias or extension (`yml`, `.sh`, `tsx`). Languages: JavaScript, TypeScript (no JSX), JSON, YAML, TOML, Markdown, shell, Python, Dockerfile, diff, plain text. Adapted from [sugar-high](https://github.com/huozhi/sugar-high) (MIT) |
+| `core-ui/category` | `categoryClasses(index)`: the classes of the categorical color at an index, wrapping past `CATEGORY_COUNT`: `text` for a name on the page, `surface` for a soft background with its text (avatar, badge). Tells entities of one kind apart (the agents of a conversation); the name or initials must still say which one it is |
 | `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts`; `content="scroll"` for a content area that scrolls on its own under a fixed header |
 | `core-ui/PageBody` | Root of a screen: stacks its heading and sections with the shell's spacing and fills at least the height under the header |
 | `core-ui/PageHeading` | Page title with lead text and actions |
