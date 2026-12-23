@@ -111,11 +111,17 @@ export const InTable = meta.story({
     )
 });
 
-export const Primitive = meta.story({
+export const Primitive = meta.type<{ args: { value: number; max: number; label: string } }>().story({
     name: 'Meter primitive',
-    render: () => (
-        <Meter value={64} className="max-w-sm">
-            <MeterLabel>Storage used</MeterLabel>
+    args: { value: 64, max: 100, label: 'Storage used' },
+    argTypes: {
+        value: { control: { type: 'number', min: 0 } },
+        max: { control: { type: 'number', min: 1 } },
+        label: { control: 'text' }
+    },
+    render: ({ value, max, label }) => (
+        <Meter value={value} max={max} className="max-w-sm">
+            <MeterLabel>{label}</MeterLabel>
             <MeterValue />
             <MeterTrack>
                 <MeterIndicator />

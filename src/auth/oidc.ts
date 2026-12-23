@@ -46,15 +46,23 @@ export function createOidcAuth(options: OidcAuthOptions) {
         });
     }
 
+    let renewal: Promise<User | null> | undefined;
+
+    // Shared by concurrent callers: a provider that rotates refresh tokens rejects the second use of the same one.
+    function renew(): Promise<User | null> {
+        renewal ??= userManager
+            .signinSilent()
+            .catch(() => null)
+            .finally(() => {
+                renewal = undefined;
+            });
+        return renewal;
+    }
+
     async function currentUser(): Promise<User | null> {
         const user = await userManager.getUser();
         if (!user) return null;
-        if (!user.expired) return user;
-        try {
-            return await userManager.signinSilent();
-        } catch {
-            return null;
-        }
+        return user.expired ? renew() : user;
     }
 
     /** Resolves to null while redirecting to sign-in: the page is about to unload, render nothing. */

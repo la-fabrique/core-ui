@@ -37,13 +37,21 @@ export const DialogStory = meta.story({
     render: () => <DialogDemo />
 });
 
-export const TabsStory = meta.story({
+type TabsArgs = { orientation: 'horizontal' | 'vertical'; variant: 'default' | 'line'; disabled: boolean };
+
+export const TabsStory = meta.type<{ args: TabsArgs }>().story({
     name: 'Tabs',
-    render: () => (
-        <Tabs defaultValue="overview" className="w-80">
-            <TabsList>
+    args: { orientation: 'horizontal', variant: 'default', disabled: false },
+    argTypes: {
+        orientation: { control: 'select', options: ['horizontal', 'vertical'] },
+        variant: { control: 'select', options: ['default', 'line'], description: 'Look of `TabsList`' },
+        disabled: { control: 'boolean', description: 'Disables the second tab' }
+    },
+    render: ({ orientation, variant, disabled }) => (
+        <Tabs defaultValue="overview" orientation={orientation} className="w-80">
+            <TabsList variant={variant}>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
-                <TabsTrigger value="activity">Activity</TabsTrigger>
+                <TabsTrigger value="activity" disabled={disabled}>Activity</TabsTrigger>
             </TabsList>
             <TabsContent value="overview">Overview content.</TabsContent>
             <TabsContent value="activity">Activity content.</TabsContent>

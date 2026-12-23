@@ -24,6 +24,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 - [What's inside](#whats-inside)
 - [Vite setup](#vite-setup)
 - [Local development](#local-development)
+- [Contributing](#contributing)
 - [Release](#release)
 - [License](#license)
 
@@ -55,7 +56,11 @@ import 'core-ui/theme.css';
 Wrap the app in a `ThemeProvider` for the light, dark and system themes, as in shadcn/ui. Without it, the page stays in the light theme.
 
 ```tsx
+// src/main.tsx
+import 'core-ui/theme.css';
 import { ThemeProvider } from 'core-ui/ThemeProvider';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
@@ -68,7 +73,10 @@ Then add the theme script, which makes a dark page dark from its first paint, be
 
 ```ts
 // vite.config.ts
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import { themeScriptPlugin } from 'core-ui/vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
     // Optional: themeScriptPlugin({ storageKey: 'theme', defaultTheme: 'system' }) (defaults).
@@ -79,12 +87,19 @@ export default defineConfig({
 With another tool, `themeScript()` from `core-ui/theme-script` takes the same options and returns the script's text, to place inline in `<head>` through your HTML template or your framework's root layout:
 
 ```tsx
-<html lang="en" suppressHydrationWarning>
-    <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript() }} />
-    </head>
-    <body>{children}</body>
-</html>
+import { themeScript } from 'core-ui/theme-script';
+import type { ReactNode } from 'react';
+
+export function RootLayout({ children }: { children: ReactNode }) {
+    return (
+        <html lang="en" suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: themeScript() }} />
+            </head>
+            <body>{children}</body>
+        </html>
+    );
+}
 ```
 
 `suppressHydrationWarning` is needed when React renders `<html>` on the server: the script changes that element's attributes before hydration, which React would otherwise report as a mismatch. It covers `<html>` only, not its content.
@@ -96,17 +111,23 @@ Wrap your screens in the shell:
 ```tsx
 import { AppShell } from 'core-ui/AppShell';
 import { Button } from 'core-ui/primitives/button';
+import { HomeIcon, InboxIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { auth } from './auth'; // created below
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export function Layout({ children }: { children: ReactNode }) {
     return (
         <AppShell
             title="My app"
             logo={<img src="/logo.svg" alt="" />}
             home={<a href="/" />}
-            nav={[{ label: 'Home', icon: <HomeIcon />, link: <a href="/" />, active: true }]}
+            nav={[
+                { label: 'Home', icon: <HomeIcon />, link: <a href="/" />, active: true },
+                { label: 'Requests', icon: <InboxIcon />, link: <a href="/requests" />, badge: 3 },
+            ]}
             crumbs={[{ label: 'Home' }]}
             headerEnd={<Button>New</Button>}
-            user={{ name: 'Ada Lovelace' }}
+            user={{ name: 'Ada Lovelace', detail: 'ada@example.com' }}
             onLogout={() => auth.signOut()}
             // The shell's own texts, in your app's language: the library ships none.
             texts={{
@@ -129,21 +150,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 With `texts.theme`, the theme button sits at the far right of the header, after `headerEnd`, at every screen size. An app without `AppShell` places a `ModeToggle` (`core-ui/ModeToggle`) itself.
 
+Each `nav` item takes:
+
+- `label` and `icon`;
+- `link`: the element to render as the link (`<a>` or your router's link). Without it, the item is shown disabled (screen not available yet);
+- `active`: marks the current screen;
+- `badge`: a short text or number at the end of the item, such as a count.
+
+`user` takes a `name`, whose initials make the avatar, and an optional `detail` shown under it (email, role).
+
 Other `AppShell` props, all optional:
 
 - `subtitle`: a second line under the title, in the sidebar header.
-- `otherApps`: links to other apps (same shape as `nav`), pinned to the bottom of the sidebar.
+- `otherApps`: links to other apps (same items as `nav`, `badge` included), pinned to the bottom of the sidebar.
 - `sidebar`: content rendered below the navigation; hidden when the sidebar is collapsed to icons.
 - `content`: `flow` (default), the whole page scrolls with the window; `scroll`, the content area fills the height under the header and scrolls on its own while the header and sidebar stay put, with no height to compute in your app.
 - `contentClassName`: classes for the content area, for screens that manage their own padding or height.
 
 Wrap each screen in a `PageBody` (`core-ui/PageBody`) for the shell's vertical spacing between the heading and the sections; it fills at least the height under the header. With `content="scroll"`, for a screen that fits the height and scrolls inside one region (a chat), pass `className="min-h-0"` and give that region `min-h-0 flex-1 overflow-y-auto`.
 
-A `nav` or `otherApps` item without `link` is shown disabled (screen not available yet).
-
 Sign users in with any OpenID Connect provider:
 
 ```ts
+// src/auth.ts
 import { createOidcAuth } from 'core-ui/auth';
 
 export const auth = createOidcAuth({
@@ -152,11 +181,28 @@ export const auth = createOidcAuth({
     homePath: '/',
     // Optional: scope: 'openid' (default), callbackPath: '/callback' (default).
 });
+```
+
+Then start it before rendering the app, in place of the `main.tsx` above:
+
+```tsx
+// src/main.tsx
+import 'core-ui/theme.css';
+import { ThemeProvider } from 'core-ui/ThemeProvider';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
+import { auth } from './auth';
 
 // Completes the callback, resumes the session, or redirects to sign-in.
 const user = await auth.start();
 // null: the page is redirecting to sign-in and about to unload, render nothing.
-if (user) render(user);
+if (user) {
+    createRoot(document.getElementById('root')!).render(
+        <ThemeProvider>
+            <App />
+        </ThemeProvider>
+    );
+}
 ```
 
 On the authorization server, register for your client:
@@ -166,16 +212,20 @@ On the authorization server, register for your client:
 
 `scope` defaults to `openid`: request more (`'openid profile email'`) if your app needs it. The session is kept in `sessionStorage`: it lasts as long as the tab, and each new tab goes through the sign-in redirect again (with no prompt while the provider session is still active).
 
+Calling an API with the token, step-up before a sensitive action, token renewals and claims: see the [sign-in guide](docs/auth.md).
+
 ## What's inside
+
+Detailed guides, with complete examples: [sign-in](docs/auth.md), [tables](docs/table.md), [file upload](docs/upload.md), [code highlighting](docs/highlight.md), [categorical colors](docs/category.md). To see and try the components, open the [online Storybook](https://la-fabrique.github.io/core-ui/).
 
 | Import | Contents |
 | --- | --- |
 | `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, light theme by default and dark theme under the `dark` class on `<html>`, `shimmer` utility for pending text, categorical palette of 6 colors with no meaning attached to tell entities apart (`text-category-1` … `text-category-6`, `bg-category-1-soft` … `bg-category-6-soft`) |
-| `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims` |
-| `core-ui/table` | `useTableState` (sort, search, filters, page, page size; controlled or not), `viewRows` to filter, sort and paginate in the browser, `includesChoice`, `matchesText`, `activeFilterCount`, `pageCountOf` |
-| `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary) |
-| `core-ui/highlight` | `highlight(code, { lang })`: lines of typed tokens (`keyword`, `string`, `property`…) to color, with no HTML string; `lang(name)` resolves an alias or extension (`yml`, `.sh`, `tsx`). Languages: JavaScript, TypeScript (no JSX), JSON, YAML, TOML, Markdown, shell, Python, Dockerfile, diff, plain text. Adapted from [sugar-high](https://github.com/huozhi/sugar-high) (MIT) |
-| `core-ui/category` | `categoryClasses(index)`: the classes of the categorical color at an index, wrapping past `CATEGORY_COUNT`: `text` for a name on the page, `surface` for a soft background with its text (avatar, badge). Tells entities of one kind apart (the agents of a conversation); the name or initials must still say which one it is |
+| `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims`. [Guide](docs/auth.md) |
+| `core-ui/table` | `useTableState` (sort, search, filters, page, page size; controlled or not), `viewRows` to filter, sort and paginate in the browser, `includesChoice`, `matchesText`, `activeFilterCount`, `pageCountOf`. [Guide](docs/table.md) |
+| `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary). [Guide](docs/upload.md) |
+| `core-ui/highlight` | `highlight(code, { lang })`: lines of typed tokens (`keyword`, `string`, `property`…) to color, with no HTML string; `lang(name)` resolves an alias or extension (`yml`, `.sh`, `tsx`). Languages: JavaScript, TypeScript (no JSX), JSON, YAML, TOML, Markdown, shell, Python, Dockerfile, diff, plain text. Adapted from [sugar-high](https://github.com/huozhi/sugar-high) (MIT). [Guide](docs/highlight.md) |
+| `core-ui/category` | `categoryClasses(index)`: the classes of the categorical color at an index, wrapping past `CATEGORY_COUNT`: `text` for a name on the page, `surface` for a soft background with its text (avatar, badge). Tells entities of one kind apart (the agents of a conversation); the name or initials must still say which one it is. [Guide](docs/category.md) |
 | `core-ui/theme-script` | `themeScript({ storageKey, defaultTheme })`: text of the inline script that applies the theme before the first paint, by the same rules as `ThemeProvider`; for any build tool |
 | `core-ui/vite` | `themeScriptPlugin({ storageKey, defaultTheme })`: Vite plugin adding that script to `index.html` |
 | `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts`, where `theme` shows the theme button; `content="scroll"` for a content area that scrolls on its own under a fixed header |
@@ -204,6 +254,8 @@ core-ui ships TypeScript sources, so your app needs a bundler that compiles `.ts
 
 ```ts
 // vite.config.ts
+import { defineConfig } from 'vite';
+
 export default defineConfig({
     resolve: { dedupe: ['react', 'react-dom'] },
 });
@@ -240,15 +292,19 @@ npm run storybook             # http://localhost:6006
 
 Switch between the light and dark themes with the **Theme** button of the Storybook toolbar.
 
-Check before pushing:
+Check before pushing, with the same commands as the CI:
 
 ```bash
 npm run typecheck             # library types
-npm test                      # non-visual logic (table, upload, highlight, theme script), with node:test
-cd storybook && npm run typecheck && npm run build
+npm test                      # non-visual logic (table, upload, highlight, category, theme script), with node:test
+(cd storybook && npm run typecheck && npm run build)   # stories, the way an app uses the library
 ```
 
-`main` only changes through a pull request, which needs the CI checks (`typecheck`, `test`, `storybook`) to pass. Each merge publishes the Storybook to GitHub Pages (`pages` workflow).
+These are the three checks of the `ci` workflow (`typecheck`, `test`, `storybook`), which runs on pull requests only. `main` only changes through a pull request, which needs them to pass. Each merge publishes the Storybook to GitHub Pages (`pages` workflow).
+
+## Contributing
+
+The process, the checks and the code conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Release
 
@@ -260,6 +316,8 @@ cd storybook && npm run typecheck && npm run build
    ```
 
 The `release` workflow checks the types, makes sure the tag matches the version, and publishes a GitHub release with the package archive.
+
+What changed between two versions is in the notes of the [releases](https://github.com/la-fabrique/core-ui/releases), generated from the merged pull requests; there is no separate changelog.
 
 ## License
 
