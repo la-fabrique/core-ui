@@ -1,4 +1,4 @@
-import { ToneBadge } from 'core-ui/ToneBadge';
+import { type Tone, ToneBadge } from 'core-ui/ToneBadge';
 import { Badge } from 'core-ui/primitives/badge';
 import preview from '../.storybook/preview.tsx';
 
@@ -20,8 +20,18 @@ export const Variants = meta.story({
     )
 });
 
-export const Tones = meta.story({
+export const ToneBadgeStory = meta.type<{ args: { tone: Tone; label: string } }>().story({
     name: 'ToneBadge',
+    args: { tone: 'ok', label: 'Running' },
+    argTypes: {
+        tone: { control: 'select', options: ['ok', 'warn', 'neutral', 'danger'] },
+        label: { control: 'text' }
+    },
+    render: ({ tone, label }) => <ToneBadge tone={tone}>{label}</ToneBadge>
+});
+
+export const Tones = meta.story({
+    name: 'ToneBadge tones',
     render: () => (
         <div className="flex flex-wrap gap-2">
             <ToneBadge tone="ok">Running</ToneBadge>
