@@ -18,13 +18,13 @@ export function Snippet({ code, language }: { code: string; language: string }) 
         <pre>
             <code>
                 {highlight(code, { lang: language }).map((line, lineIndex) => (
-                    <div key={lineIndex}>
+                    <span key={lineIndex} className="block min-h-lh">
                         {line.tokens.map((token, tokenIndex) => (
                             <span key={tokenIndex} className={COLORS[token.type]}>
                                 {token.value}
                             </span>
                         ))}
-                    </div>
+                    </span>
                 ))}
             </code>
         </pre>
