@@ -40,7 +40,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 ## Installation
 
 ```bash
-npm install github:la-fabrique/core-ui#v0.5.0
+npm install github:la-fabrique/core-ui#v0.6.0
 ```
 
 Peer dependencies, pinned to exact versions: `react` and `react-dom` `19.3.1`, `@types/react` `19.3.0`. Install these same versions in your app.
@@ -312,7 +312,7 @@ The process, the checks and the code conventions are in [CONTRIBUTING.md](CONTRI
 2. Push a matching tag:
 
    ```bash
-   git tag v0.5.0 && git push origin v0.5.0
+   git tag v0.6.0 && git push origin v0.6.0
    ```
 
 The `release` workflow checks the types, makes sure the tag matches the version, and publishes a GitHub release with the package archive.
