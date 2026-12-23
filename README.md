@@ -7,6 +7,7 @@ Theme, components and OpenID Connect sign-in — shipped as source, compiled by 
 
 [![CI](https://github.com/la-fabrique/core-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/la-fabrique/core-ui/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/la-fabrique/core-ui)](https://github.com/la-fabrique/core-ui/releases)
+[![Storybook](https://img.shields.io/badge/Storybook-online-ff4785?logo=storybook&logoColor=white)](https://la-fabrique.github.io/core-ui/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)
@@ -229,7 +230,7 @@ Work on core-ui and see your changes live in an app:
 
 When linked, let Vite serve the fonts from outside your project: `server: { fs: { allow: ['.', '../core-ui'] } }`.
 
-Browse the components in Storybook (`storybook/`, a separate project that uses core-ui like an app does):
+Browse the components in the [online Storybook](https://la-fabrique.github.io/core-ui/), or run it locally (`storybook/`, a separate project that uses core-ui like an app does):
 
 ```bash
 npm install                   # core-ui's own dependencies, used by the linked package
@@ -247,7 +248,7 @@ npm test                      # non-visual logic (table, upload, highlight, them
 cd storybook && npm run typecheck && npm run build
 ```
 
-`main` only changes through a pull request, which needs the CI checks (`typecheck`, `test`, `storybook`) to pass.
+`main` only changes through a pull request, which needs the CI checks (`typecheck`, `test`, `storybook`) to pass. Each merge publishes the Storybook to GitHub Pages (`pages` workflow).
 
 ## Release
 
