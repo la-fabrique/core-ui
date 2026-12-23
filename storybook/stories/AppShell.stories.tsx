@@ -2,7 +2,10 @@ import { AppShell } from 'core-ui/AppShell';
 import { PageBody } from 'core-ui/PageBody';
 import { PageHeading } from 'core-ui/PageHeading';
 import { Surface } from 'core-ui/Surface';
+import { ThemeProvider } from 'core-ui/ThemeProvider';
+import { Button } from 'core-ui/primitives/button';
 import { BoxIcon, HomeIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import preview from '../.storybook/preview.tsx';
 
 const meta = preview.meta({
@@ -15,6 +18,8 @@ type AppShellArgs = {
     subtitle: string;
     content: 'flow' | 'scroll';
     sections: number;
+    headerEnd: ReactNode;
+    themeButton: boolean;
 };
 
 const SHELL = {
@@ -39,32 +44,49 @@ const SHELL = {
     }
 };
 
+const THEME_TEXTS = { toggle: 'Toggle theme', light: 'Light', dark: 'Dark', system: 'System' };
+
 const SECTION_NAMES = ['Overview', 'Activity', 'Members', 'Usage', 'Billing', 'Integrations', 'Audit log', 'Security', 'Exports', 'Archive'];
 
 export const Default = meta.type<{ args: AppShellArgs }>().story({
+    // The ThemeProvider owns the theme here, as in an app: the toolbar doesn't apply.
+    parameters: { ownTheme: true },
     args: {
         title: 'Back office',
         subtitle: 'Demo',
         content: 'scroll',
-        sections: 6
+        sections: 6,
+        headerEnd: 'none',
+        themeButton: true
     },
     argTypes: {
         title: { control: 'text' },
         subtitle: { control: 'text' },
         content: { control: 'select', options: ['flow', 'scroll'] },
-        sections: { control: { type: 'range', min: 0, max: SECTION_NAMES.length } }
+        sections: { control: { type: 'range', min: 0, max: SECTION_NAMES.length } },
+        headerEnd: { control: 'select', options: ['none', 'button'], mapping: { none: undefined, button: <Button size="sm">New</Button> } },
+        themeButton: { control: 'boolean', description: 'Gives `texts.theme`, which shows the theme button' }
     },
-    render: ({ title, subtitle, content, sections }) => (
-        <AppShell title={title} subtitle={subtitle || undefined} {...SHELL} content={content}>
-            <PageBody>
-                <PageHeading title="Dashboard" lead="Everything at a glance." />
-                {SECTION_NAMES.slice(0, sections).map(name => (
-                    <Surface key={name} title={name} lead="A section tall enough to make the page scroll.">
-                        <div className="h-32 rounded-lg bg-muted" />
-                    </Surface>
-                ))}
-            </PageBody>
-        </AppShell>
+    render: ({ title, subtitle, content, sections, headerEnd, themeButton }) => (
+        <ThemeProvider storageKey="core-ui-storybook-theme">
+            <AppShell
+                title={title}
+                subtitle={subtitle || undefined}
+                {...SHELL}
+                content={content}
+                headerEnd={headerEnd}
+                texts={{ ...SHELL.texts, theme: themeButton ? THEME_TEXTS : undefined }}
+            >
+                <PageBody>
+                    <PageHeading title="Dashboard" lead="Everything at a glance." />
+                    {SECTION_NAMES.slice(0, sections).map(name => (
+                        <Surface key={name} title={name} lead="A section tall enough to make the page scroll.">
+                            <div className="h-32 rounded-lg bg-muted" />
+                        </Surface>
+                    ))}
+                </PageBody>
+            </AppShell>
+        </ThemeProvider>
     )
 });
 
