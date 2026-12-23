@@ -24,7 +24,7 @@ export const auth = createOidcAuth({
 
 ## Call an API with the token
 
-`currentUser()` renews an expired token before answering, and gives `null` when it can't. Ask for it at each request rather than keeping the token in a variable:
+`currentUser()` renews an expired token before answering, and gives `null` when it can't. Simultaneous calls share a single renewal. Ask for it at each request rather than keeping the token in a variable:
 
 ```ts
 import { auth } from './auth';
