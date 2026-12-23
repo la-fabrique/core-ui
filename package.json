@@ -19,6 +19,14 @@
     "./upload": "./src/upload/file-upload.ts",
     "./highlight": "./src/highlight/highlight.ts",
     "./category": "./src/category/category.ts",
+    "./theme-script": {
+      "types": "./src/theme-script/theme-script.d.ts",
+      "default": "./src/theme-script/theme-script.js"
+    },
+    "./vite": {
+      "types": "./src/theme-script/vite.d.ts",
+      "default": "./src/theme-script/vite.js"
+    },
     "./primitives/*": "./src/primitives/*.tsx",
     "./*": "./src/*.tsx"
   },

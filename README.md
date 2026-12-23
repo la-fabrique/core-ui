@@ -51,34 +51,44 @@ Import the theme once, at the root of your app:
 import 'core-ui/theme.css';
 ```
 
-Wrap the app in a `ThemeProvider` for the light, dark and system themes, as in shadcn/ui; a `ModeToggle` lets the user choose:
+Wrap the app in a `ThemeProvider` for the light, dark and system themes, as in shadcn/ui. Without it, the page stays in the light theme.
 
 ```tsx
 import { ThemeProvider } from 'core-ui/ThemeProvider';
-import { ModeToggle } from 'core-ui/ModeToggle';
 
 createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
         <App />
     </ThemeProvider>
 );
-
-// In the header, for instance AppShell's headerEnd:
-<ModeToggle texts={{ toggle: 'Toggle theme', light: 'Light', dark: 'Dark', system: 'System' }} />
 ```
 
-Without a `ThemeProvider`, the page stays in the light theme. To avoid a light flash before React starts on a dark choice, add the class from `index.html`:
+Then add the theme script, which makes a dark page dark from its first paint, before React starts. With Vite, a plugin puts it in `index.html`:
 
-```html
-<script>
-    try {
-        const theme = localStorage.getItem('theme') ?? 'system';
-        if (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        }
-    } catch {}
-</script>
+```ts
+// vite.config.ts
+import { themeScriptPlugin } from 'core-ui/vite';
+
+export default defineConfig({
+    // Optional: themeScriptPlugin({ storageKey: 'theme', defaultTheme: 'system' }) (defaults).
+    plugins: [react(), tailwindcss(), themeScriptPlugin()],
+});
 ```
+
+With another tool, `themeScript()` from `core-ui/theme-script` takes the same options and returns the script's text, to place inline in `<head>` through your HTML template or your framework's root layout:
+
+```tsx
+<html lang="en" suppressHydrationWarning>
+    <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript() }} />
+    </head>
+    <body>{children}</body>
+</html>
+```
+
+`suppressHydrationWarning` is needed when React renders `<html>` on the server: the script changes that element's attributes before hydration, which React would otherwise report as a mismatch. It covers `<html>` only, not its content.
+
+Set `storageKey` and `defaultTheme` there only: `ThemeProvider` picks them up from the page. The script is inline: a Content Security Policy must allow it, by nonce or hash.
 
 Wrap your screens in the shell:
 
@@ -106,6 +116,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 toggleMenu: 'Toggle menu',
                 menuTitle: 'Menu',
                 menuDescription: 'App navigation.',
+                // Optional: shows the theme button at the end of the header, inside a ThemeProvider.
+                theme: { toggle: 'Toggle theme', light: 'Light', dark: 'Dark', system: 'System' },
             }}
         >
             {children}
@@ -113,6 +125,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     );
 }
 ```
+
+With `texts.theme`, the theme button sits at the far right of the header, after `headerEnd`, at every screen size. An app without `AppShell` places a `ModeToggle` (`core-ui/ModeToggle`) itself.
 
 Other `AppShell` props, all optional:
 
@@ -161,7 +175,9 @@ On the authorization server, register for your client:
 | `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary) |
 | `core-ui/highlight` | `highlight(code, { lang })`: lines of typed tokens (`keyword`, `string`, `property`…) to color, with no HTML string; `lang(name)` resolves an alias or extension (`yml`, `.sh`, `tsx`). Languages: JavaScript, TypeScript (no JSX), JSON, YAML, TOML, Markdown, shell, Python, Dockerfile, diff, plain text. Adapted from [sugar-high](https://github.com/huozhi/sugar-high) (MIT) |
 | `core-ui/category` | `categoryClasses(index)`: the classes of the categorical color at an index, wrapping past `CATEGORY_COUNT`: `text` for a name on the page, `surface` for a soft background with its text (avatar, badge). Tells entities of one kind apart (the agents of a conversation); the name or initials must still say which one it is |
-| `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts`; `content="scroll"` for a content area that scrolls on its own under a fixed header |
+| `core-ui/theme-script` | `themeScript({ storageKey, defaultTheme })`: text of the inline script that applies the theme before the first paint, by the same rules as `ThemeProvider`; for any build tool |
+| `core-ui/vite` | `themeScriptPlugin({ storageKey, defaultTheme })`: Vite plugin adding that script to `index.html` |
+| `core-ui/AppShell` | App shell: sidebar, breadcrumbs, header actions, user menu; its own texts through `texts`, where `theme` shows the theme button; `content="scroll"` for a content area that scrolls on its own under a fixed header |
 | `core-ui/PageBody` | Root of a screen: stacks its heading and sections with the shell's spacing and fills at least the height under the header |
 | `core-ui/PageHeading` | Page title with lead text and actions |
 | `core-ui/SectionHeading` | Section title with lead text and actions, the section-level twin of `PageHeading`: `level` (`h2` by default, `h3`, `h4`, same look at every level), `id` set on the heading for `aria-labelledby` |
@@ -176,7 +192,7 @@ On the authorization server, register for your client:
 | `core-ui/CodeBlock` | Code or a file's content: `code`, `title` (file name), `showLineNumbers`, `wrap` (soft wrap instead of horizontal scroll), copy button named by `copyLabel` and `copiedLabel`; `language` colors the code with `core-ui/highlight`, loaded in its own chunk on first use, so an app without `language` never downloads it |
 | `core-ui/ScoreMeter` | A score or a share read at a glance (passed and failed examples): `value` and `max` read by screen readers with the app's `aria-valuetext`, `parts` (`{ value, tone }`, tones of `ToneBadge`) for the bar's breakdown, visible `label` and `valueLabel`; `size="sm"` fits a `DataTable` cell next to a `ToneBadge` |
 | `core-ui/TextLink` | A link in running text with the theme's single look and a visible focus ring; `render` for a router's link; `external` opens a new tab (`target="_blank"`, `rel="noreferrer"`) with a trailing icon and a hidden `newTabLabel` for screen readers, required; `arrow` for a link that leads on |
-| `core-ui/ThemeProvider` | `ThemeProvider` (`defaultTheme`: `system` by default; `storageKey`: `theme` by default) sets the `dark` class on `<html>` from the user's choice, kept in `localStorage`, and follows the system setting under `system`; `useTheme()` returns `theme`, `resolvedTheme` and `setTheme` |
+| `core-ui/ThemeProvider` | `ThemeProvider` (`defaultTheme` and `storageKey`: those of the theme script by default, otherwise `system` and `theme`) sets the `dark` class on `<html>` from the user's choice, kept in `localStorage`, and follows the system setting under `system`; `useTheme()` returns `theme`, `resolvedTheme` and `setTheme` |
 | `core-ui/ModeToggle` | Icon button (sun / moon) with a Light / Dark / System menu, inside a `ThemeProvider`; its texts through `texts` (`toggle`, `light`, `dark`, `system`) |
 | `core-ui/StatTile` | Dashboard indicator: label, value, optional detail and icon; becomes a link with `render`; `loading` (the text read by screen readers) shows skeletons at the same size, `aria-busy` |
 | `core-ui/primitives/*` | `alert`, `alert-dialog`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `input`, `label`, `meter`, `native-select`, `popover`, `separator`, `sheet`, `sidebar`, `skeleton`, `table`, `tabs`, `textarea`, `toast`, `tooltip` |
@@ -227,7 +243,7 @@ Check before pushing:
 
 ```bash
 npm run typecheck             # library types
-npm test                      # non-visual logic (table, upload, highlight), with node:test
+npm test                      # non-visual logic (table, upload, highlight, theme script), with node:test
 cd storybook && npm run typecheck && npm run build
 ```
 

@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { EllipsisVerticalIcon, LogOutIcon } from 'lucide-react';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
+import { ModeToggle, type ModeToggleTexts } from './ModeToggle.tsx';
 import { Avatar, AvatarFallback } from './primitives/avatar.tsx';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from './primitives/breadcrumb.tsx';
 import {
@@ -49,6 +50,8 @@ export type ShellTexts = {
     toggleMenu: string;
     menuTitle: string;
     menuDescription: string;
+    /** Shows the theme button at the end of the header; the app must then be inside a ThemeProvider. */
+    theme?: ModeToggleTexts;
 };
 
 const initialsOf = (name: string) =>
@@ -219,7 +222,12 @@ export function AppShell(props: {
                         <SidebarTrigger className="-ml-1" label={texts.toggleMenu} />
                         <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-auto" />
                         <ShellBreadcrumb crumbs={crumbs} label={texts.breadcrumb} />
-                        {headerEnd && <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div>}
+                        {(headerEnd || texts.theme) && (
+                            <div className="ml-auto flex shrink-0 items-center gap-2">
+                                {headerEnd}
+                                {texts.theme && <ModeToggle texts={texts.theme} />}
+                            </div>
+                        )}
                     </header>
                     <div
                         data-slot="app-shell-content"
