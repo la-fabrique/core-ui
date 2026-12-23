@@ -78,8 +78,15 @@ export default defineConfig({
 With another tool, `themeScript()` from `core-ui/theme-script` takes the same options and returns the script's text, to place inline in `<head>` through your HTML template or your framework's root layout:
 
 ```tsx
-<script dangerouslySetInnerHTML={{ __html: themeScript() }} />
+<html lang="en" suppressHydrationWarning>
+    <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript() }} />
+    </head>
+    <body>{children}</body>
+</html>
 ```
+
+`suppressHydrationWarning` is needed when React renders `<html>` on the server: the script changes that element's attributes before hydration, which React would otherwise report as a mismatch. It covers `<html>` only, not its content.
 
 Set `storageKey` and `defaultTheme` there only: `ThemeProvider` picks them up from the page. The script is inline: a Content Security Policy must allow it, by nonce or hash.
 
