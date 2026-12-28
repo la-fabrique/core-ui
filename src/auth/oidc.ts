@@ -39,6 +39,8 @@ export function createOidcAuth(options: OidcAuthOptions) {
         response_type: 'code',
         // Tokens live only as long as the tab; silent renew relies on the refresh token.
         userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+        // Defaults to redirect_uri: without a refresh token, the app would be loaded in a hidden iframe on its callback page.
+        silent_redirect_uri: '',
         // Its renewals would bypass renew() and could race with it: the expiring event below replaces it.
         automaticSilentRenew: false
     });

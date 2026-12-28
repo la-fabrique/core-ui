@@ -248,3 +248,21 @@ test('token about to expire, provider unreachable: tried once, not every second'
     assert.equal(servers.renewals(), 1);
     assert.equal(ended(), 0);
 });
+
+test('token about to expire without a refresh token: no hidden iframe', async t => {
+    t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.now() });
+    const servers = mockServers(t);
+    const { auth, ended } = openSession({ expired: false, refreshToken: '', expiresIn: 30 });
+    const createElement = t.mock.fn(() => {
+        throw new Error('No iframe expected');
+    });
+    Object.assign(window, { document: { createElement } });
+    await auth.start();
+
+    t.mock.timers.tick(1000);
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    assert.equal(createElement.mock.callCount(), 0);
+    assert.equal(servers.renewals(), 0);
+    assert.equal(ended(), 0);
+});
