@@ -212,7 +212,7 @@ On the authorization server, register for your client:
 
 `scope` defaults to `openid`: request more (`'openid profile email'`) if your app needs it. The session is kept in `sessionStorage`: it lasts as long as the tab, and each new tab goes through the sign-in redirect again (with no prompt while the provider session is still active).
 
-Calling an API with the token, step-up before a sensitive action, token renewals and claims: see the [sign-in guide](docs/auth.md).
+Calling an API with the token, telling the user their session has ended, step-up before a sensitive action, token renewals and claims: see the [sign-in guide](docs/auth.md).
 
 ## What's inside
 
@@ -221,7 +221,7 @@ Detailed guides, with complete examples: [sign-in](docs/auth.md), [tables](docs/
 | Import | Contents |
 | --- | --- |
 | `core-ui/theme.css` | Tailwind CSS 4 theme, shadcn/ui variables, Inter / Rajdhani / IBM Plex Mono fonts, light theme by default and dark theme under the `dark` class on `<html>`, `shimmer` utility for pending text, categorical palette of 6 colors with no meaning attached to tell entities apart (`text-category-1` … `text-category-6`, `bg-category-1-soft` … `bg-category-6-soft`) |
-| `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `signOut`, `onUserLoaded`), `accessTokenClaims`. [Guide](docs/auth.md) |
+| `core-ui/auth` | `createOidcAuth` (`start`, `signIn`, `currentUser`, `fetch` with the user's token, `signOut`, `onUserLoaded`, `onSessionEnded`, `isSessionEnded`), `accessTokenClaims`. [Guide](docs/auth.md) |
 | `core-ui/table` | `useTableState` (sort, search, filters, page, page size; controlled or not), `viewRows` to filter, sort and paginate in the browser, `includesChoice`, `matchesText`, `activeFilterCount`, `pageCountOf`. [Guide](docs/table.md) |
 | `core-ui/upload` | `useFileUploads` (upload queue: concurrency, progress, cancel, retry, remove; you supply the `upload` function), `sendFile` (`fetch`-like, with upload progress; rejects with `SendFileError` on an HTTP error), `validateFiles` (`accept`, `maxSize`, `maxFiles`), `matchesAccept`, `formatFileSize` (decimal units by default, `{ base: 1024 }` for binary). [Guide](docs/upload.md) |
 | `core-ui/highlight` | `highlight(code, { lang })`: lines of typed tokens (`keyword`, `string`, `property`…) to color, with no HTML string; `lang(name)` resolves an alias or extension (`yml`, `.sh`, `tsx`). Languages: JavaScript, TypeScript (no JSX), JSON, YAML, TOML, Markdown, shell, Python, Dockerfile, diff, plain text. Adapted from [sugar-high](https://github.com/huozhi/sugar-high) (MIT). [Guide](docs/highlight.md) |

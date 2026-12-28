@@ -15,32 +15,76 @@ export const auth = createOidcAuth({
 
 | Function | What it does |
 | --- | --- |
-| `auth.start()` | At startup: completes the callback, resumes the session, or redirects to sign-in. `null` while redirecting |
+| `auth.start()` | At startup: completes the callback, resumes the session, or redirects to sign-in. `null` while redirecting. Rejects when the session can't be resumed for now (network, provider down) |
 | `auth.signIn(options?)` | Redirects to sign-in, whether or not a session exists |
-| `auth.currentUser()` | The signed-in user, or `null`; never redirects |
+| `auth.currentUser()` | The signed-in user, or `null` without a session; never redirects. Rejects when an expired token can't be renewed for now (network, provider down) |
+| `auth.fetch(input, init?)` | `fetch` with the user's token; redirects to sign-in without a session or on a 401 |
 | `auth.onUserLoaded(listener)` | Calls `listener` with the new user after each sign-in or token renewal; returns the function that unsubscribes |
+| `auth.onSessionEnded(listener)` | Calls `listener` when the provider refuses to renew the session; returns the function that unsubscribes |
+| `auth.isSessionEnded()` | Whether that has happened since the page loaded |
 | `auth.signOut()` | Ends the session at the provider, then returns to `<origin>/` |
 | `accessTokenClaims(user)` | Claims of the access token, **not verified** |
 
 ## Call an API with the token
 
-`currentUser()` renews an expired token before answering, and gives `null` when it can't. Simultaneous calls share a single renewal. Ask for it at each request rather than keeping the token in a variable:
+`auth.fetch` takes the same arguments as `fetch` and adds the `Authorization` header:
 
 ```ts
 import { auth } from './auth';
 
-export async function fetchWithToken(url: string, init: RequestInit = {}) {
-    const user = await auth.currentUser();
-    if (!user) {
-        // The page is about to unload; signIn() comes back to it afterwards.
-        await auth.signIn();
-        throw new Error('Signed out');
-    }
-    const headers = new Headers(init.headers);
-    headers.set('Authorization', `Bearer ${user.access_token}`);
-    return fetch(url, { ...init, headers });
+export async function listRequests(): Promise<unknown> {
+    const response = await auth.fetch('/api/requests');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
 }
 ```
+
+- An expired token is renewed first. Simultaneous calls share a single renewal.
+- Without a session, or when the API answers 401, it redirects to sign-in, then the user comes back to the same page. The redirect is immediate: what they were typing is lost unless your app saves it.
+- A 401 within a minute of signing in is returned like any other response: signing in again would loop.
+- When the token can't be renewed because of the network or the provider, it rejects like `fetch` does and the session is kept.
+
+> [!WARNING]
+> The token goes to whatever URL you pass. Use `auth.fetch` only for APIs meant to receive it, and plain `fetch` for the rest.
+
+For a client that doesn't use `fetch`, take the token from `currentUser()` at each request rather than keeping it in a variable.
+
+## Tell the user their session has ended
+
+Once `auth.start()` has run, the token is renewed each time the tab becomes visible again. If the provider answers `invalid_grant`, the session has ended (signed out from another app, session revoked): the app is told, and nothing redirects by itself. Any other failure keeps the session, and the renewal is tried again later.
+
+Show the message with your own texts, for instance above your screens:
+
+```tsx
+import { Notice } from 'core-ui/Feedback';
+import { Button } from 'core-ui/primitives/button';
+import { useSyncExternalStore } from 'react';
+import { auth } from './auth';
+
+export function SessionEndedNotice() {
+    const ended = useSyncExternalStore(auth.onSessionEnded, auth.isSessionEnded);
+    if (!ended) return null;
+    return (
+        <Notice
+            tone="warning"
+            role="status"
+            title="Your session has ended"
+            description="Save what you were typing, then sign in again."
+            action={<Button onClick={() => void auth.signIn()}>Sign in again</Button>}
+        />
+    );
+}
+```
+
+`signIn()` comes back to the current page. Until then the access token still works while it is valid; a request made with `auth.fetch` after that redirects to sign-in.
+
+### What it needs from the provider
+
+The check relies on the provider revoking refresh tokens when the session ends. [OpenID Connect Back-Channel Logout 1.0, section 2.7](https://openid.net/specs/openid-connect-backchannel-1_0.html#BCActions) says it SHOULD, for those issued without `offline_access`: don't add that scope.
+
+It is a recommendation, and some providers don't follow it. With them nothing breaks: the renewal succeeds and the app goes on as before, but the end of the session goes unnoticed. The user then signs in again only when the API answers 401, or once the provider refuses the refresh token, such as when it expires. If a session must end everywhere at once, the API has to check it.
+
+A provider that issues no refresh token works too: there is no check, and the user signs in again when the access token expires.
 
 ## Step-up: ask for a stronger or fresher sign-in
 
@@ -78,6 +122,8 @@ export function useTokenRenewal(onToken: (token: string) => void) {
     useEffect(() => auth.onUserLoaded(user => onToken(user.access_token)), [onToken]);
 }
 ```
+
+The token is also renewed each time the tab becomes visible again, so the listener is called then too.
 
 `onUserLoaded` doesn't call the listener for the session already open: read that one with `currentUser()`.
 
