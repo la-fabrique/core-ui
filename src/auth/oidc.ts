@@ -20,16 +20,23 @@ export type SignInOptions = {
     maxAge?: number;
 };
 
-type SignInState = { returnTo?: string };
+type SignInState = { returnTo?: string; sessionEnded?: boolean };
 
 /** Without a refresh token the provider can't be asked: a 401 this soon after a sign-in is taken as not about the session, signing in again would loop. */
 const JUST_SIGNED_IN_MS = 60_000;
+
+/** Long enough for the requests of a screen to fail together, short enough for "Sign in again" to work after a cancelled navigation. */
+const REDIRECT_JOIN_MS = 3_000;
+
+/** A 401 on a token renewed this recently because of another 401 is not about the token: renewing again could loop through onUserLoaded. */
+const UNAUTHORIZED_RENEWAL_MS = 10_000;
 
 export type OidcAuth = ReturnType<typeof createOidcAuth>;
 
 export function createOidcAuth(options: OidcAuthOptions) {
     const callbackPath = options.callbackPath ?? '/callback';
     const signedInAtKey = `core-ui.signed-in-at:${options.authority}:${options.clientId}`;
+    const sessionEndedAtKey = `core-ui.session-ended-at:${options.authority}:${options.clientId}`;
     const userManager = new UserManager({
         authority: options.authority,
         client_id: options.clientId,
@@ -45,26 +52,41 @@ export function createOidcAuth(options: OidcAuthOptions) {
         automaticSilentRenew: false
     });
     // No getUser() in this handler: it re-arms the event, which would retry every second while the provider is down.
-    userManager.events.addAccessTokenExpiring(renewInBackground);
+    userManager.events.addAccessTokenExpiring(handleTokenExpiring);
 
     let sessionEnded = false;
     const sessionEndedListeners = new Set<() => void>();
 
-    let redirection: Promise<void> | undefined;
+    let redirection: { promise: Promise<void>; startedAt: number } | undefined;
+
+    function redirect(navigate: () => Promise<void>): Promise<void> {
+        const promise = navigate().finally(() => {
+            if (redirection?.promise === promise) redirection = undefined;
+        });
+        redirection = { promise, startedAt: Date.now() };
+        return promise;
+    }
 
     // One redirect at a time: the requests of a screen fail together, and an app may sign in from onSessionEnded next to fetch().
+    // Only for a while: the promise of a navigation the user cancelled (beforeunload) never settles.
     function signIn({ returnTo = currentPage(), acrValues, maxAge }: SignInOptions = {}): Promise<void> {
-        redirection ??= userManager
-            .signinRedirect({
-                state: { returnTo } satisfies SignInState,
+        if (redirection && Date.now() - redirection.startedAt < REDIRECT_JOIN_MS) return redirection.promise;
+        return redirect(() =>
+            userManager.signinRedirect({
+                state: { returnTo, sessionEnded } satisfies SignInState,
                 ...(acrValues ? { acr_values: acrValues } : {}),
                 ...(maxAge === undefined ? {} : { max_age: maxAge })
             })
-            .finally(() => {
-                redirection = undefined;
-            });
-        return redirection;
+        );
     }
+
+    /** For the paths that run by themselves: a provider that refuses the tokens it has just issued would loop. */
+    async function signInUnlessLooping(): Promise<void> {
+        if (!isWithin(sessionEndedAtKey, JUST_SIGNED_IN_MS)) await signIn();
+    }
+
+    // The provider or the API accepts the tokens of this sign-in: a later end of session is a real one.
+    const forgetSessionEnd = () => window.sessionStorage.removeItem(sessionEndedAtKey);
 
     let renewal: Promise<User | null> | undefined;
 
@@ -73,6 +95,10 @@ export function createOidcAuth(options: OidcAuthOptions) {
         if (sessionEnded) return Promise.resolve(null);
         renewal ??= userManager
             .signinSilent()
+            .then(user => {
+                forgetSessionEnd();
+                return user;
+            })
             .catch((error: unknown) => {
                 // Any other failure (network, 5xx) says nothing about the session.
                 if (!(error instanceof ErrorResponse && error.error === 'invalid_grant')) throw error;
@@ -87,14 +113,18 @@ export function createOidcAuth(options: OidcAuthOptions) {
     }
 
     // A failure is tried again when the tab becomes visible or the expired token is needed.
-    async function renewInBackground(): Promise<void> {
-        await renew().catch(() => undefined);
+    const renewInBackground = () => renew().catch(() => undefined);
+
+    async function handleTokenExpiring(): Promise<void> {
+        if ((await renewInBackground()) === null) await signInUnlessLooping().catch(() => undefined);
     }
 
     async function handleVisibilityChange(): Promise<void> {
         if (document.visibilityState !== 'visible') return;
         const user = await userManager.getUser();
-        if (user?.refresh_token) await renewInBackground();
+        if (!user?.refresh_token) return;
+        // No loop to fear: it takes the user to come back to the tab.
+        if ((await renewInBackground()) === null) await signIn().catch(() => undefined);
     }
 
     /** Null without a session; rejects when an expired token can't be renewed for now (network, provider down). */
@@ -105,20 +135,27 @@ export function createOidcAuth(options: OidcAuthOptions) {
         return user.refresh_token ? renew() : null;
     }
 
-    const justSignedIn = () => Date.now() - Number(window.sessionStorage.getItem(signedInAtKey) ?? 0) < JUST_SIGNED_IN_MS;
+    let unauthorizedRenewal: { token: string; startedAt: number } | undefined;
 
     /** The user to send the request again with, after a 401; null when it is returned as is. Redirects when the session has ended. */
     async function userAfterUnauthorized(sent: User): Promise<User | null> {
         if (!sent.refresh_token) {
-            if (!justSignedIn()) await signIn();
+            if (!isWithin(signedInAtKey, JUST_SIGNED_IN_MS)) await signIn();
             return null;
         }
         // Only the provider knows whether the session has ended: the time since sign-in doesn't tell.
         const stored = await userManager.getUser();
         // Another request has renewed the token since this one left: no need to ask again.
         if (stored && !stored.expired && stored.access_token !== sent.access_token) return stored;
+        // Requests sent with the token being renewed still share that renewal.
+        const renewedInVain =
+            unauthorizedRenewal &&
+            unauthorizedRenewal.token !== sent.access_token &&
+            Date.now() - unauthorizedRenewal.startedAt < UNAUTHORIZED_RENEWAL_MS;
+        if (renewedInVain && !sessionEnded) return null;
+        unauthorizedRenewal = { token: sent.access_token, startedAt: Date.now() };
         const renewed = await renew().catch(() => undefined);
-        if (renewed === null) await signIn();
+        if (renewed === null) await signInUnlessLooping();
         return renewed ?? null;
     }
 
@@ -135,10 +172,14 @@ export function createOidcAuth(options: OidcAuthOptions) {
             return fetch(input, { ...init, headers });
         };
         const response = await send(user.access_token);
-        if (response.status !== 401) return response;
+        if (response.status !== 401) {
+            forgetSessionEnd();
+            return response;
+        }
         const renewed = await userAfterUnauthorized(user);
-        // A stream can be read once: the 401 is then the answer.
-        const readOnce = init?.body instanceof ReadableStream || (input instanceof Request && input.body !== null && init?.body == null);
+        // A stream can be read once: the 401 is then the answer. The method tells for browsers without Request.body.
+        const requestHasBody = input instanceof Request && !['GET', 'HEAD'].includes(input.method) && input.body !== null;
+        const readOnce = init?.body instanceof ReadableStream || (requestHasBody && init?.body == null);
         if (!renewed || readOnce) return response;
         return send(renewed.access_token);
     }
@@ -149,7 +190,9 @@ export function createOidcAuth(options: OidcAuthOptions) {
         if (window.location.pathname === callbackPath) {
             const user = await userManager.signinRedirectCallback();
             window.sessionStorage.setItem(signedInAtKey, String(Date.now()));
-            const returnTo = (user.state as SignInState | undefined)?.returnTo;
+            const { returnTo, sessionEnded: afterSessionEnd } = (user.state as SignInState | undefined) ?? {};
+            if (afterSessionEnd) window.sessionStorage.setItem(sessionEndedAtKey, String(Date.now()));
+            else forgetSessionEnd();
             window.history.replaceState(null, '', !returnTo || returnTo.startsWith(callbackPath) ? options.homePath : returnTo);
             return user;
         }
@@ -158,11 +201,21 @@ export function createOidcAuth(options: OidcAuthOptions) {
         return user;
     }
 
-    const signOut = () => userManager.signoutRedirect();
+    function signOut(): Promise<void> {
+        return redirect(async () => {
+            // Its tokens would be stored after the sign-out has removed the session.
+            await renewal?.catch(() => undefined);
+            await userManager.signoutRedirect();
+        });
+    }
 
     function onUserLoaded(listener: (user: User) => void): () => void {
-        userManager.events.addUserLoaded(listener);
-        return () => userManager.events.removeUserLoaded(listener);
+        // The library awaits what a handler returns before the renewal settles: a listener awaiting fetch() could block it for good.
+        const handler = (user: User) => {
+            listener(user);
+        };
+        userManager.events.addUserLoaded(handler);
+        return () => userManager.events.removeUserLoaded(handler);
     }
 
     /** Told once, when the provider refuses to renew the session. */
@@ -177,6 +230,8 @@ export function createOidcAuth(options: OidcAuthOptions) {
 
     return { authority: options.authority, start, signIn, currentUser, fetch: authFetch, signOut, onUserLoaded, onSessionEnded, isSessionEnded };
 }
+
+const isWithin = (storageKey: string, ms: number) => Date.now() - Number(window.sessionStorage.getItem(storageKey) ?? 0) < ms;
 
 const currentPage = () => window.location.pathname + window.location.search;
 

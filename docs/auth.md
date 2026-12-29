@@ -16,11 +16,11 @@ export const auth = createOidcAuth({
 | Function | What it does |
 | --- | --- |
 | `auth.start()` | At startup: completes the callback, resumes the session, or redirects to sign-in. `null` while redirecting. Rejects when the session can't be resumed for now (network, provider down) |
-| `auth.signIn(options?)` | Redirects to sign-in, whether or not a session exists. A call made while a redirect is already under way joins it |
+| `auth.signIn(options?)` | Redirects to sign-in, whether or not a session exists. A call made within 3 seconds of another redirect joins it |
 | `auth.currentUser()` | The signed-in user, or `null` without a session; never redirects. Rejects when an expired token can't be renewed for now (network, provider down) |
 | `auth.fetch(input, init?)` | `fetch` with the user's token; redirects to sign-in without a session, or on a 401 once the provider confirms the session has ended |
 | `auth.onUserLoaded(listener)` | Calls `listener` with the new user after each sign-in or token renewal; returns the function that unsubscribes |
-| `auth.onSessionEnded(listener)` | Calls `listener` when the provider refuses to renew the session; returns the function that unsubscribes |
+| `auth.onSessionEnded(listener)` | Calls `listener` when the provider refuses to renew the session, before any redirect; returns the function that unsubscribes |
 | `auth.isSessionEnded()` | Whether that has happened since the page loaded |
 | `auth.signOut()` | Ends the session at the provider, then returns to `<origin>/` |
 | `accessTokenClaims(user)` | Claims of the access token, **not verified** |
@@ -45,10 +45,12 @@ export async function listRequests(): Promise<unknown> {
 
     | The provider answers | What `auth.fetch` does |
     | --- | --- |
-    | `invalid_grant` | The session has ended: the app is told (`onSessionEnded`) and it redirects to sign-in, however recent the sign-in |
+    | `invalid_grant` | The session has ended: the app is told (`onSessionEnded`) and it redirects to sign-in, however recent the sign-in. One exception, below |
     | New tokens | The session is alive: the request is sent once more with the new token, and that answer is returned, a second 401 included. No redirect |
     | Nothing usable (network, 5xx) | Nothing is known: the 401 is returned, without a redirect |
 
+- To avoid a sign-in loop, the 401 is returned when the user has signed in again less than a minute ago because their session had ended, and neither the API nor the provider has accepted their tokens since.
+- To avoid a renewal loop, a 401 less than 10 seconds after a renewal caused by another 401 is returned without asking the provider again.
 - The request is not sent again when its body can be read only once (a `ReadableStream`, or a `Request` that carries a body): the 401 is returned. Pass the body in `init` as a string, a `Blob` or a `FormData` to have it sent again.
 - Sent again means the API may receive the request twice. It answered 401 the first time, so it should not have acted on it.
 - Without a refresh token the provider can't be asked: a 401 redirects to sign-in, except within a minute of signing in, where it is returned like any other response, since signing in again would loop.
@@ -61,9 +63,17 @@ For a client that doesn't use `fetch`, take the token from `currentUser()` at ea
 
 ## Tell the user their session has ended
 
-Once `auth.start()` has run, the token is renewed each time the tab becomes visible again. If the provider answers `invalid_grant`, the session has ended (signed out from another app, session revoked): the app is told, and nothing redirects by itself: only a request made with `auth.fetch` does. Any other failure keeps the session, and the renewal is tried again later.
+Once `auth.start()` has run, the token is renewed each time the tab becomes visible again. If the provider answers `invalid_grant`, the session has ended (signed out from another app, session revoked): the app is told (`onSessionEnded`), then the user is sent to sign in and comes back to the same page. The same happens when the renewal of a token about to expire is refused. Any other failure keeps the session, and the renewal is tried again later.
 
-Show the message with your own texts, for instance above your screens:
+So after signing out from app B, going back to the tab of app A leads to the sign-in page. A tab that stays visible, in a window next to B, notices it at its next 401 or token renewal.
+
+What the user was typing is lost unless your app saves it. `onSessionEnded` listeners run just before the redirect: save drafts there, synchronously.
+
+```ts
+auth.onSessionEnded(() => sessionStorage.setItem('draft', currentDraft()));
+```
+
+The page can stay on screen after that: the user cancelled the navigation (`beforeunload`), or a redirect was held back to avoid a loop. Show a message for that case, with your own texts:
 
 ```tsx
 import { Notice } from 'core-ui/Feedback';
@@ -86,7 +96,7 @@ export function SessionEndedNotice() {
 }
 ```
 
-`signIn()` comes back to the current page. Your app may also call it from the `onSessionEnded` listener: next to a redirect started by `auth.fetch`, there is still a single one. Until then the access token still works while it is valid; a request made with `auth.fetch` after that redirects to sign-in.
+`signIn()` comes back to the current page. There is no need to call it from an `onSessionEnded` listener: doing so still gives a single redirect, but bypasses the protection against sign-in loops.
 
 ### What it needs from the provider
 
@@ -133,7 +143,7 @@ export function useTokenRenewal(onToken: (token: string) => void) {
 }
 ```
 
-The token is also renewed each time the tab becomes visible again, so the listener is called then too.
+The token is also renewed each time the tab becomes visible again, so the listener is called then too. The renewal doesn't wait for a promise the listener returns: handle its errors there.
 
 `onUserLoaded` doesn't call the listener for the session already open: read that one with `currentUser()`.
 
