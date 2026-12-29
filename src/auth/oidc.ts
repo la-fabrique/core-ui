@@ -22,7 +22,7 @@ export type SignInOptions = {
 
 type SignInState = { returnTo?: string };
 
-/** A 401 this soon after a sign-in is not about the session: signing in again would loop. */
+/** Without a refresh token the provider can't be asked: a 401 this soon after a sign-in is taken as not about the session, signing in again would loop. */
 const JUST_SIGNED_IN_MS = 60_000;
 
 export type OidcAuth = ReturnType<typeof createOidcAuth>;
@@ -50,12 +50,20 @@ export function createOidcAuth(options: OidcAuthOptions) {
     let sessionEnded = false;
     const sessionEndedListeners = new Set<() => void>();
 
+    let redirection: Promise<void> | undefined;
+
+    // One redirect at a time: the requests of a screen fail together, and an app may sign in from onSessionEnded next to fetch().
     function signIn({ returnTo = currentPage(), acrValues, maxAge }: SignInOptions = {}): Promise<void> {
-        return userManager.signinRedirect({
-            state: { returnTo } satisfies SignInState,
-            ...(acrValues ? { acr_values: acrValues } : {}),
-            ...(maxAge === undefined ? {} : { max_age: maxAge })
-        });
+        redirection ??= userManager
+            .signinRedirect({
+                state: { returnTo } satisfies SignInState,
+                ...(acrValues ? { acr_values: acrValues } : {}),
+                ...(maxAge === undefined ? {} : { max_age: maxAge })
+            })
+            .finally(() => {
+                redirection = undefined;
+            });
+        return redirection;
     }
 
     let renewal: Promise<User | null> | undefined;
@@ -97,30 +105,42 @@ export function createOidcAuth(options: OidcAuthOptions) {
         return user.refresh_token ? renew() : null;
     }
 
-    let redirection: Promise<void> | undefined;
-
-    // Shared by the requests of a screen that fail together: one redirect, one sign-in state.
-    function redirectToSignIn(): Promise<void> {
-        redirection ??= signIn().finally(() => {
-            redirection = undefined;
-        });
-        return redirection;
-    }
-
     const justSignedIn = () => Date.now() - Number(window.sessionStorage.getItem(signedInAtKey) ?? 0) < JUST_SIGNED_IN_MS;
 
-    /** `fetch` with the person's token; redirects to sign-in without a session or on a 401. Only for APIs meant to receive the token. */
+    /** The user to send the request again with, after a 401; null when it is returned as is. Redirects when the session has ended. */
+    async function userAfterUnauthorized(sent: User): Promise<User | null> {
+        if (!sent.refresh_token) {
+            if (!justSignedIn()) await signIn();
+            return null;
+        }
+        // Only the provider knows whether the session has ended: the time since sign-in doesn't tell.
+        const stored = await userManager.getUser();
+        // Another request has renewed the token since this one left: no need to ask again.
+        if (stored && !stored.expired && stored.access_token !== sent.access_token) return stored;
+        const renewed = await renew().catch(() => undefined);
+        if (renewed === null) await signIn();
+        return renewed ?? null;
+    }
+
+    /** `fetch` with the person's token; redirects to sign-in without a session, or on a 401 once the provider confirms the session has ended. Only for APIs meant to receive the token. */
     async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
         const user = await currentUser();
         if (!user) {
-            await redirectToSignIn();
+            await signIn();
             throw new Error('Not signed in');
         }
-        const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-        headers.set('Authorization', `Bearer ${user.access_token}`);
-        const response = await fetch(input, { ...init, headers });
-        if (response.status === 401 && !justSignedIn()) await redirectToSignIn();
-        return response;
+        const send = (token: string) => {
+            const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+            headers.set('Authorization', `Bearer ${token}`);
+            return fetch(input, { ...init, headers });
+        };
+        const response = await send(user.access_token);
+        if (response.status !== 401) return response;
+        const renewed = await userAfterUnauthorized(user);
+        // A stream can be read once: the 401 is then the answer.
+        const readOnce = init?.body instanceof ReadableStream || (input instanceof Request && input.body !== null && init?.body == null);
+        if (!renewed || readOnce) return response;
+        return send(renewed.access_token);
     }
 
     /** Resolves to null while redirecting to sign-in: the page is about to unload, render nothing. */

@@ -57,6 +57,8 @@ function openSession({ expired = true, refreshToken = 'refresh-1', expiresIn }: 
     };
 }
 
+type ApiStatus = number | ((authorization: string | null) => number | Promise<number>);
+
 type ProviderState = 'up' | 'revoked' | 'down' | 'offline';
 
 /** Provider that rotates refresh tokens (each one is accepted once), and an API next to it. */
@@ -64,12 +66,13 @@ function mockServers(t: TestContext, initial: ProviderState = 'up') {
     let state = initial;
     let current = 1;
     let renewals = 0;
-    let apiStatus = 200;
+    let apiStatus: ApiStatus = 200;
     const apiCalls: Headers[] = [];
     t.mock.method(globalThis, 'fetch', async (url: string | URL | Request, init?: RequestInit) => {
-        if (String(url) === API) {
-            apiCalls.push(new Headers(init?.headers));
-            return new Response(null, { status: apiStatus });
+        if ((url instanceof Request ? url.url : String(url)) === API) {
+            const headers = new Headers(init?.headers);
+            apiCalls.push(headers);
+            return new Response(null, { status: typeof apiStatus === 'number' ? apiStatus : await apiStatus(headers.get('Authorization')) });
         }
         if (String(url).includes('.well-known')) {
             return Response.json({ issuer: AUTHORITY, authorization_endpoint: `${AUTHORITY}/authorize`, token_endpoint: `${AUTHORITY}/token` });
@@ -86,7 +89,7 @@ function mockServers(t: TestContext, initial: ProviderState = 'up') {
         renewals: () => renewals,
         apiCalls,
         setProvider: (value: ProviderState) => (state = value),
-        setApiStatus: (value: number) => (apiStatus = value)
+        setApiStatus: (value: ApiStatus) => (apiStatus = value)
     };
 }
 
@@ -158,10 +161,10 @@ test('tab visible again, provider that does not revoke refresh tokens: renewed, 
     assert.equal(ended(), 0);
     assert.equal(redirects.length, 0);
 
-    // The API is then the one that ends it.
+    // A 401 from the API does not end it either: the provider still renews.
     servers.setApiStatus(401);
-    await auth.fetch(API);
-    assert.equal(redirects.length, 1);
+    assert.equal((await auth.fetch(API)).status, 401);
+    assert.equal(redirects.length, 0);
 });
 
 test('tab visible again, provider unreachable: session kept', async t => {
@@ -209,20 +212,137 @@ test('fetch() without a session signs in and does not call the API', async t => 
     assert.equal(servers.apiCalls.length, 0);
 });
 
-test('concurrent 401s redirect to sign-in once', async t => {
+test('a 401 just after sign-in, session ended at the provider: signs in', async t => {
+    const servers = mockServers(t, 'revoked');
+    const { auth, redirects, ended, sessionStorage } = openSession({ expired: false });
+    sessionStorage.setItem(SIGNED_IN_AT, String(Date.now()));
+    servers.setApiStatus(401);
+
+    assert.equal((await auth.fetch(API)).status, 401);
+
+    assert.equal(ended(), 1);
+    assert.equal(redirects.length, 1);
+    assert.equal(redirects[0]?.pathname, '/authorize');
+    assert.equal(servers.apiCalls.length, 1);
+});
+
+test('concurrent 401s, session ended: one renewal, one redirect', async t => {
+    const servers = mockServers(t, 'revoked');
+    const { auth, redirects, ended } = openSession({ expired: false });
+    servers.setApiStatus(401);
+
+    await Promise.all([auth.fetch(API), auth.fetch(API)]);
+
+    assert.equal(servers.renewals(), 1);
+    assert.equal(ended(), 1);
+    assert.equal(redirects.length, 1);
+});
+
+test('a 401 with a session still alive: renewed and sent once more', async t => {
+    const servers = mockServers(t);
+    const { auth, redirects, ended } = openSession({ expired: false });
+    servers.setApiStatus(authorization => (authorization === 'Bearer access-1' ? 401 : 200));
+
+    const response = await auth.fetch(API, { method: 'POST', body: '{}', headers: { Accept: 'text/plain' } });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(servers.apiCalls.map(headers => headers.get('Authorization')), ['Bearer access-1', 'Bearer access-2']);
+    assert.equal(servers.apiCalls[1]?.get('Accept'), 'text/plain');
+    assert.equal(redirects.length, 0);
+    assert.equal(ended(), 0);
+});
+
+test('a 401 that arrives after another request renewed the token: sent again without a second renewal', async t => {
+    const servers = mockServers(t);
+    const { auth } = openSession({ expired: false });
+    const firstIsDone = Promise.withResolvers<void>();
+    let stale = 0;
+    servers.setApiStatus(async authorization => {
+        if (authorization !== 'Bearer access-1') return 200;
+        if (++stale > 1) await firstIsDone.promise;
+        return 401;
+    });
+
+    const first = auth.fetch(API);
+    const second = auth.fetch(API);
+    assert.equal((await first).status, 200);
+    firstIsDone.resolve();
+
+    assert.equal((await second).status, 200);
+    assert.equal(servers.renewals(), 1);
+    assert.equal(servers.apiCalls.at(-1)?.get('Authorization'), 'Bearer access-2');
+});
+
+test('a second 401 after the renewal is returned, without a redirect', async t => {
+    const servers = mockServers(t);
+    const { auth, redirects, sessionStorage } = openSession({ expired: false });
+    sessionStorage.setItem(SIGNED_IN_AT, String(Date.now() - 120_000));
+    servers.setApiStatus(401);
+
+    assert.equal((await auth.fetch(API)).status, 401);
+
+    assert.equal(servers.apiCalls.length, 2);
+    assert.equal(servers.renewals(), 1);
+    assert.equal(redirects.length, 0);
+});
+
+for (const failure of ['offline', 'down'] as const) {
+    test(`a 401 with the provider ${failure}: returned, session kept`, async t => {
+        const servers = mockServers(t, failure);
+        const { auth, redirects, ended } = openSession({ expired: false });
+        servers.setApiStatus(401);
+
+        assert.equal((await auth.fetch(API)).status, 401);
+
+        assert.equal(servers.apiCalls.length, 1);
+        assert.equal(redirects.length, 0);
+        assert.equal(ended(), 0);
+    });
+}
+
+test('a 401 on a body that can be read once is not sent again', async t => {
     const servers = mockServers(t);
     const { auth, redirects } = openSession({ expired: false });
+    servers.setApiStatus(401);
+    const stream = () => new Blob(['{}']).stream();
+
+    const streamed = await auth.fetch(API, { method: 'POST', body: stream() });
+    const request = await auth.fetch(new Request(API, { method: 'POST', body: '{}' }));
+
+    assert.deepEqual([streamed.status, request.status], [401, 401]);
+    assert.equal(servers.apiCalls.length, 2);
+    assert.equal(redirects.length, 0);
+});
+
+test('an app that signs in from onSessionEnded: one redirect', async t => {
+    const servers = mockServers(t, 'revoked');
+    const { auth, redirects } = openSession({ expired: false });
+    auth.onSessionEnded(() => void auth.signIn());
+    servers.setApiStatus(401);
+
+    await auth.fetch(API);
+    assert.equal(redirects.length, 1);
+
+    // Once that redirect is over, signing in works again.
+    await auth.signIn();
+    assert.equal(redirects.length, 2);
+});
+
+test('without a refresh token, concurrent 401s redirect to sign-in once', async t => {
+    const servers = mockServers(t);
+    const { auth, redirects } = openSession({ expired: false, refreshToken: '' });
     servers.setApiStatus(401);
 
     await Promise.all([auth.fetch(API), auth.fetch(API)]);
 
     assert.equal(redirects.length, 1);
     assert.equal(redirects[0]?.pathname, '/authorize');
+    assert.equal(servers.renewals(), 0);
 });
 
-test('a 401 just after sign-in is returned, without a redirect loop', async t => {
+test('without a refresh token, a 401 just after sign-in is returned, without a redirect loop', async t => {
     const servers = mockServers(t);
-    const { auth, redirects, sessionStorage } = openSession({ expired: false });
+    const { auth, redirects, sessionStorage } = openSession({ expired: false, refreshToken: '' });
     sessionStorage.setItem(SIGNED_IN_AT, String(Date.now()));
     servers.setApiStatus(401);
 
@@ -232,6 +352,7 @@ test('a 401 just after sign-in is returned, without a redirect loop', async t =>
     sessionStorage.setItem(SIGNED_IN_AT, String(Date.now() - 120_000));
     await auth.fetch(API);
     assert.equal(redirects.length, 1);
+    assert.equal(servers.apiCalls.length, 2);
 });
 
 test('token about to expire, provider unreachable: tried once, not every second', async t => {
