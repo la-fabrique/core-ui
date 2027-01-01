@@ -80,3 +80,27 @@ export const Variants = meta.story({
         </div>
     )
 });
+
+export const CustomItems = meta.story({
+    render: () => (
+        <div className="max-w-sm">
+            <BadgeList
+                items={AGENTS}
+                itemKey={agent => agent.name}
+                itemLabel={agent => agent.name}
+                renderItem={agent => (
+                    <>
+                        <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full bg-primary/15 text-[9px] text-primary">
+                            {agent.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="truncate">{agent.name}</span>
+                    </>
+                )}
+                itemProps={agent => ({ 'data-agent-name': agent.name })}
+                label="Agents"
+                moreLabel={count => `${count} more agents`}
+                max={2}
+            />
+        </div>
+    )
+});
